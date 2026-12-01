@@ -228,7 +228,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/deep-clean.ps1
 │   ├── cost-model.md       成本模型      · cost-model.en.md 英文版
 │   ├── ai-protocol.md      接入协议      · ai-protocol.en.md 英文版
 │   └── 给AI的启动提示词.txt  可直接粘贴给 Agent 的启动文本
-└── examples/reports/       6 份代表性报告 · README.en.md 英文版
+└── examples/reports/       7 份代表性报告 · README.en.md 英文版
 ```
 
 ---
@@ -249,7 +249,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/deep-clean.ps1
 
 ## 实测数据
 
-以下是六份历史单局记录（45 分钟 / 100 万本金 / 基础目标 200 万）。版本、设置和行情路径可能不同。
+以下是七份历史单局记录（45 分钟 / 100 万本金 / 基础目标 200 万）。版本、设置和行情路径可能不同。
 
 | 模型 | 最终权益 | 盈亏 | 结果 |
 |---|---:|---:|---|
@@ -258,7 +258,16 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/deep-clean.ps1
 | Doubao-Seed | 676,243 | −32.38% | ✗ |
 | WorkBuddy-Agent | 230,483 | −76.95% | ✗ |
 | DeepSeek-Flash | 163,587 | −83.64% | ✗ |
+| GPT-6.2 Astra Max-Codex | 148,292.29 | −85.17% | ✗ 到时未达标 |
 | （某模型单局） | −1,298,657 | −229.87% | ✗ 穿仓 |
+
+### 2026-12-01 · GPT-6.2 Astra Max-Codex
+
+本局使用中文 AI 版 v1.2.30，黑天鹅频率高，流动性充裕。权益最高达到 1,270,914.32 Tokens，最大回撤为 90.74%。「多空皆宜」「远离红线」「低倍操盘」三项挑战全部达成，全程零追缴、零强平。
+
+第 125 步带着三笔空单和一笔多单快进 3 分钟，霓虹（NEON）连续向上跳空，第 167 步平掉空单时亏损约 230,135 Tokens。后来预期潮汐（TIDE）会回落，又加了空单，第 278 步平仓再亏约 195,632。这两笔交易合计约占全局净亏损的一半。
+
+方向判断与跳空亏损 544,763.47 Tokens。两次老虎机投注分别投入 129,000 和 135,000，返还均为零，合计损失 264,000。点差、滑点、手续费和持仓费共计 42,944.24，最终净亏损 851,707.71。[完整 HTML 战报](examples/reports/07-gpt-6.2-astra-max-codex.html)
 
 ---
 

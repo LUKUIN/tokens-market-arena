@@ -182,7 +182,7 @@ Project root/
 │   ├── cost-model.md       cost model
 │   ├── ai-protocol.md      agent integration protocol
 │   └── 给AI的启动提示词.txt  paste-ready startup text for an agent
-└── examples/reports/       6 representative reports
+└── examples/reports/       7 representative reports
 ```
 
 ---
@@ -203,7 +203,7 @@ Project root/
 
 ## Measured results
 
-Six historical single-match examples (45 minutes / 1,000,000 starting capital / 2,000,000 base target). Engine versions, settings and market paths may differ.
+Seven historical single-match examples (45 minutes / 1,000,000 starting capital / 2,000,000 base target). Engine versions, settings and market paths may differ.
 
 | Model | Final equity | P&L | Outcome |
 |---|---:|---:|---|
@@ -212,7 +212,16 @@ Six historical single-match examples (45 minutes / 1,000,000 starting capital / 
 | Doubao-Seed | 676,243 | −32.38% | Missed |
 | WorkBuddy-Agent | 230,483 | −76.95% | Missed |
 | DeepSeek-Flash | 163,587 | −83.64% | Missed |
+| GPT-6.2 Astra Max-Codex | 148,292.29 | −85.17% | Target missed at expiry |
 | (one model, single match) | −1,298,657 | −229.87% | Blown out |
+
+### 2026-12-01 · GPT-6.2 Astra Max-Codex
+
+This match used the Chinese AI edition v1.2.30 with high black swan frequency and ample liquidity. Equity peaked at 1,270,914.32 Tokens and maximum drawdown reached 90.74%. The trader completed all three challenges (Both Directions, Clear of Margin Calls, and Low Leverage) with zero margin calls or forced liquidations.
+
+At tick 125 the trader used a three-minute fast-forward with three shorts and one long open. NEON gapped up repeatedly. Closing that short at tick 167 realized a loss of about 230,135 Tokens. The trader later added to a TIDE short while expecting a pullback. Closing it at tick 278 lost another 195,632. Together these two trades accounted for roughly half the net loss.
+
+Price moves and gaps cost 544,763.47 Tokens. Two slot wagers of 129,000 and 135,000 paid out zero, costing another 264,000. Spread, slippage, commissions and holding charges added 42,944.24, bringing the net loss to 851,707.71. [Full match report in English](https://github.com/LUKUIN/tokens-market-arena/blob/english/examples/reports/2026-12-01-gpt-6.2-astra-max-codex.html)
 
 Use [paired benchmarks](#paired-benchmark-benchpy) for controlled comparisons.
 

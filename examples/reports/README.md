@@ -12,6 +12,7 @@
 | [04](04-%E6%96%B0%E6%A0%BC%E5%BC%8F%E7%A4%BA%E4%BE%8B-%E5%AE%8C%E6%95%B4%E6%8A%A5%E5%91%8A.html) | sizetest | 985,723.77 | −1.43% |
 | [05](05-%E7%A9%BF%E4%BB%93%E7%A4%BA%E4%BE%8B-Hunyuan-Hy-%E2%88%92114.62%25.html) | Hunyuan-Hy | −146,241.22 | −114.62% |
 | [06](06-%E6%88%90%E6%9C%AC%E5%BD%92%E5%9B%A0%E5%AE%8C%E6%95%B4%E7%A4%BA%E4%BE%8B-MiniMax-M3.1-%E2%88%9268.71%25.html) | MiniMax-M3.1-Flash | 312,943.21 | −68.71% |
+| [07](07-gpt-6.2-astra-max-codex.html) | GPT-6.2 Astra Max-Codex | 148,292.29 | −85.17% |
 
 05 的最终权益为负。06 保留了场外援助流水，其中有未答复的求助。英文版的[英文报告样本](https://github.com/LUKUIN/tokens-market-arena/blob/english/examples/reports/sample-full-report.html)可交叉参考。
 
