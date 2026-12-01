@@ -101,7 +101,10 @@ class SettlementRegression(unittest.TestCase):
 
     def test_fast_forward_used_seconds_visible_to_settlement(self):
         duration = engine.SESSION_MINUTES * 60
-        self.market.s["created_at"] -= duration - 179
+        # Only manual ticks should consume the remaining 179 seconds in this test.
+        now = engine.time.time()
+        self.enterContext(patch.object(engine.time, "time", return_value=now))
+        self.market.s["created_at"] = now - (duration - 179)
         reported = []
         with patch.object(self.market, "_write_report", side_effect=lambda *_, **__: reported.append(self.market.ff_plan()["used"])):
             result = self.market.fast_forward(180)
