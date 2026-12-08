@@ -18,6 +18,8 @@ import tkinter.font as tkfont
 from tkinter import ttk, messagebox
 import urllib.request
 
+from tm_watch_display import WindowsDisplay, enable_physical_pixels
+
 # 服务端端口可以变（run.py 的 TM_PORT 或命令行参数），观众席必须跟着走，
 # 否则服务在 8740 而这里连 8734，界面会永远停在「等待服务启动」。
 API = (os.environ.get("TM_WATCH_API") or "http://127.0.0.1:8734").rstrip("/")
@@ -35,12 +37,6 @@ _LOCK_SOCK = None
 # 窗口 / 任务栏图标（￥ 符号，多尺寸 ico）
 ICO_PATH = os.path.join(HERE, "app.ico")
 
-# 字号缩放：窗口越小，字号相对放大。
-# 人的观看距离不变，窗口缩小时若字号同比缩小会看不清；
-# 所以小窗反而把字抬一点，把省出来的空间让给字号。
-_UI_SCALE = {"v": 1.0}
-
-
 def _fmt_ff(sec):
     """快进额度显示成「X 分 YY 秒」。
 
@@ -55,29 +51,6 @@ def _fmt_ff(sec):
     if sec < 0:
         sec = 0
     return "%d 分 %02d 秒" % (sec // 60, sec % 60)
-
-
-def _ui_font_factor(width):
-    f = 1.0 + max(0.0, (1920 - int(width)) / 1920.0) * 0.55
-    return round(f, 3)
-
-
-def _apply_ui_scale(win, width):
-    f = _ui_font_factor(width)
-    _UI_SCALE["v"] = f
-    try:
-        win.tk.call("tk", "scaling", 1.333 * f)
-    except Exception:
-        pass
-    return f
-
-
-RESOLUTIONS = [
-    (1366, 768, "1366 × 768"),
-    (1400, 900, "1400 × 900"),
-    (1600, 900, "1600 × 900"),
-    (1920, 1080, "1920 × 1080"),
-]
 
 
 def _hide_close_button(win):
@@ -202,21 +175,22 @@ def _fit_title(name, limit=44):
 
 
 class Watch:
-    def __init__(self, size=(1920, 1080)):
+    def __init__(self, size=None):
+        dpi_aware = enable_physical_pixels()
         self.root = tk.Tk()
-        self.root.title("Tokens 交易市场")
-        self.W, self.H = int(size[0]), int(size[1])
-        self.S = self.W / 1920.0
-        # 字号放大后内容变高，窄屏要靠收紧竖向留白把版面塞回可视区
-        self.V = 1.0 if self.H >= 1000 else (0.84 if self.H >= 860 else 0.72)
-        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
-        px = max(0, (sw - self.W) // 2)
-        py = max(0, (sh - self.H) // 2 - 30)
-        self.root.geometry("%dx%d+%d+%d" % (self.W, self.H, px, py))
         self.root.resizable(False, False)
-        self.root.configure(bg=BG)
-        # 字号：窗口越小越大（不随窗口同比缩小），保证小窗也能看清
-        _apply_ui_scale(self.root, self.W)
+        self._display = WindowsDisplay(self.root, size) if dpi_aware else None
+        physical_size = self._display.fit(center=True) if self._display else None
+        if physical_size is None:
+            self._display = None
+            width, height = size or (1920, 1080)
+            sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+            px = max(0, (sw - width) // 2)
+            py = max(0, (sh - height) // 2 - 30)
+            self.root.geometry("%dx%d+%d+%d" % (width, height, px, py))
+            physical_size = width, height
+        self._set_size(physical_size)
+        self._set_title("Tokens 交易市场")
         _apply_icon(self.root)
         # 主窗口不允许关闭：关掉就没有 GUI 了，进程还在后台空转。
         # 只留最小化（工具栏那颗按钮），退出走「结束并结算」。
@@ -237,19 +211,56 @@ class Watch:
         self._last_tick = -1
         self.st = None
         self._tp = None
-        # 窄屏放不下活动流：主窗口不建，改由工具栏按钮开独立窗口
-        # 只有 1920x1080 走完整版式；1366x768 / 1400x900 / 1600x900 都算窄屏
-        self.narrow = False   # AI 版固定完整版式：活动流内嵌，不做分辨率选择
         self._loan_win = None
         self._loan_left = None
         self.log_text = None
         self._log_win = None
 
         self._build()
+        if self._display:
+            self.root.after(500, self._refresh_display)
         self.refresh()
         # AI 版不弹规则窗（规则见 README / /rules 接口）
 
     # ------------------------------------------------------------ 布局
+    def _set_size(self, size):
+        self.W, self.H = size
+        self.V = 1.0 if self.H >= 1000 else (0.84 if self.H >= 860 else 0.72)
+        self._chart_height = 236 if self.H >= 1000 else (180 if self.H >= 860 else 130)
+        self._position_rows = 7 if self.H >= 1000 else (4 if self.H >= 860 else 2)
+        # Keep point-based Tk fonts at a physical 96-DPI baseline.
+        self.root.tk.call("tk", "scaling", 4 / 3 * min(1, self.W / 1280, self.H / 720))
+
+    def _set_title(self, title):
+        self._shown_title = title
+        if self._display:
+            override = " (TM_WATCH_SIZE)" if self._display.override else ""
+            title += f" [{self.W}x{self.H}{override}]"
+        self.root.title(title)
+
+    def _refresh_display(self):
+        if self.root.state() == "normal":
+            size = self._display.fit()
+            if size and size != (self.W, self.H):
+                self._set_size(size)
+                self._set_title(self._shown_title)
+                self.lbl_trader.configure(wraplength=max(280, self.W - 36))
+                self.equity_canvas.configure(height=self._chart_height)
+                self.tree.configure(height=self._position_rows)
+                self._layout_quotes()
+        self.root.after(500, self._refresh_display)
+
+    def _layout_quotes(self):
+        compact = self.W < 1450 or self.H < 820
+        columns = 7 if compact else 4
+        for col in range(7):
+            self._quote_grid.columnconfigure(col, weight=int(col < columns),
+                                              uniform="px" if col < columns else "")
+        for index, (cell, spark) in enumerate(self._quote_cells):
+            row, col = divmod(index, columns)
+            cell.grid(row=row, column=col, sticky="w", padx=(0, 8), pady=2)
+            spark.configure(width=min(120, max(36, (self.W - 72) // columns - 20)) if compact else 150)
+
     def _build(self):
         root = self.root
 
@@ -312,7 +323,7 @@ class Watch:
 
         # ---------- 指标卡 ----------
         metrics = tk.Frame(root, bg=BG)
-        metrics.pack(fill="x", padx=14, pady=(10, 6))
+        metrics.pack(fill="x", padx=14, pady=(5, 4))
         self.lbl_equity = self._metric(metrics, 0, "账户权益（Tokens）", BLUE, "当前账户净值")
         self.lbl_pnl = self._metric(metrics, 1, "累计盈亏", TEXT, "相对初始本金")
         self.lbl_margin = self._metric(metrics, 2, "保证金水平", TEXT, "低于 100% 触发追缴")
@@ -324,27 +335,27 @@ class Watch:
         bar = card(root)
         bar.pack(fill="x", padx=14, pady=(0, 4))
         self.lbl_loan = tk.Label(bar, text="可贷 Tokens：—", font=FONT, bg=CARD, fg=BLUE)
-        self.lbl_loan.pack(side="left", padx=16, pady=7)
+        self.lbl_loan.pack(side="left", padx=16, pady=4)
         self.lbl_extra = tk.Label(bar, text="", font=FONT_BAR, bg=CARD, fg=MUTED)
         self.lbl_extra.pack(side="left", padx=(0, 16))
         # 账本自检告警位：默认空着，只有 /state 报出问题时才亮红。
         self.lbl_audit = tk.Label(bar, text="", font=FONT_BAR, bg=CARD, fg=RED)
-        self.lbl_audit.pack(side="right", padx=16, pady=7)
+        self.lbl_audit.pack(side="right", padx=16, pady=4)
         # 上局异常退出：比普通市场事件重要，单独占一个红色位置
         self.lbl_abn = tk.Label(bar, text="", font=FONT_BAR, bg=CARD, fg=RED)
-        self.lbl_abn.pack(side="right", padx=16, pady=7)
+        self.lbl_abn.pack(side="right", padx=16, pady=4)
         self.lbl_status = tk.Label(bar, text="等待连接…", font=FONT, bg=CARD, fg=MUTED)
-        self.lbl_status.pack(side="right", padx=16, pady=7)
+        self.lbl_status.pack(side="right", padx=16, pady=4)
 
         # ---------- 状态条第二行：每 tick 都在变的数字 ----------
         bar2 = card(root)
         bar2.pack(fill="x", padx=14, pady=(0, 6))
         self.lbl_target_abs = tk.Label(bar2, text="目标 —", font=FONT_BAR, bg=CARD, fg=MUTED)
-        self.lbl_target_abs.pack(side="left", padx=16, pady=5)
+        self.lbl_target_abs.pack(side="left", padx=16, pady=3)
         self.lbl_stats = tk.Label(bar2, text="回撤 — | 夏普 —", font=FONT_BAR, bg=CARD, fg=MUTED)
         self.lbl_stats.pack(side="left", padx=(0, 16))
         self.lbl_ff = tk.Label(bar2, text="快进 —", font=FONT_BAR, bg=CARD, fg=MUTED)
-        self.lbl_ff.pack(side="right", padx=16, pady=5)
+        self.lbl_ff.pack(side="right", padx=16, pady=3)
 
         # ---------- 时间进度条 ----------
         tbar = tk.Frame(root, bg=CARD)
@@ -359,14 +370,13 @@ class Watch:
 
         # ---------- 中部：权益曲线（左，主视觉） + 运行状态（右） ----------
         mid = tk.Frame(root, bg=BG)
-        mid.pack(fill="both", expand=True, padx=14, pady=(0, 6))
 
         left = card(mid)
         left.pack(side="left", fill="both", expand=True)
         self._section_title(left, "权益曲线（Tokens）")
-        self.equity_canvas = tk.Canvas(left, bg=CARD, height=236, bd=0,
+        self.equity_canvas = tk.Canvas(left, bg=CARD, height=self._chart_height, bd=0,
                                        highlightthickness=0)
-        self.equity_canvas.pack(fill="both", expand=True, padx=14, pady=(0, 12))
+        self.equity_canvas.pack(fill="both", expand=True, padx=14, pady=(0, 5))
 
         # 右栏只放引擎真实给出的状态，不编造请求数/延迟这类没有数据源的值。
         right = card(mid)
@@ -392,7 +402,6 @@ class Watch:
 
         # ---------- 持仓明细（全宽） ----------
         hold = card(root)
-        hold.pack(fill="x", padx=14, pady=(0, 6))
         self._section_title(hold, "持仓明细")
 
         style = ttk.Style()
@@ -406,14 +415,14 @@ class Watch:
                         font=FONT_SMALL, borderwidth=0, relief="flat")
         style.map("Tm.Treeview", background=[("selected", "#BFD9F2")],
                   foreground=[("selected", TEXT)])
-        # 持仓表固定 7 行（改版前的高度），行数超出时内部滚动；
+        # 持仓预览按窗口高度选行数，更多持仓可以在表内滚动；
         # 行数超过可视行数时，标题行右侧出现「更多」，点开是同步刷新的完整表。
         tree_wrap = tk.Frame(hold, bg=CARD)
         tree_wrap.pack(fill="x", padx=10, pady=(0, 10))
         self.tree_wrap = tree_wrap
         self.tree = ttk.Treeview(
             tree_wrap, columns=("pair", "side", "lots", "leverage", "entry", "price", "margin", "upnl"),
-            show="headings", height=7, style="Tm.Treeview", selectmode="none")
+            show="headings", height=self._position_rows, style="Tm.Treeview", selectmode="none")
         for col, title, width in (
                 ("pair", "交易对", 196), ("side", "方向", 50), ("lots", "手数", 62),
                 ("leverage", "杠杆", 62), ("entry", "开仓价", 88), ("price", "最新价", 88),
@@ -448,19 +457,19 @@ class Watch:
 
         # ---------- 底部：报价台 + 活动流 ----------
         bottom = card(root)
-        bottom.pack(fill="both", expand=True, padx=14, pady=(0, max(4, int(12 * self.V))))
+        # Reserve space for the quote and activity panels before laying out the flexible chart.
+        bottom.pack(side="bottom", fill="x", padx=14, pady=(0, 6))
+        hold.pack(side="bottom", fill="x", padx=14, pady=(0, 6))
+        mid.pack(fill="both", expand=True, padx=14, pady=(0, 6))
         self._section_title(bottom, "报价台")
 
-        price_grid = tk.Frame(bottom, bg=CARD)
-        price_grid.pack(fill="x", padx=12, pady=(0, 8))
-        for _c in range(4):
-            price_grid.grid_columnconfigure(_c, weight=1, uniform="px")
+        self._quote_grid = tk.Frame(bottom, bg=CARD)
+        self._quote_grid.pack(fill="x", padx=12, pady=(0, 4))
+        self._quote_cells = []
         self.price_labels = {}
-        for idx, sym in enumerate(PAIR_ORDER):
-            row, col = divmod(idx, 4)
-            cell = tk.Frame(price_grid, bg=CARD)
-            cell.grid(row=row, column=col, sticky="w", padx=(0, 14), pady=4)
-            tk.Frame(cell, bg=PAIR_COLORS.get(sym, MUTED), width=3, height=46).pack(side="left")
+        for sym in PAIR_ORDER:
+            cell = tk.Frame(self._quote_grid, bg=CARD)
+            tk.Frame(cell, bg=PAIR_COLORS.get(sym, MUTED), width=3, height=36).pack(side="left")
             inner = tk.Frame(cell, bg=CARD)
             inner.pack(side="left", padx=(7, 0))
             _top = tk.Frame(inner, bg=CARD)
@@ -474,10 +483,8 @@ class Watch:
                               highlightthickness=0)
             spark.pack(anchor="w")
             self.price_labels[sym] = (name, val, spark)
-
-        if self.narrow:
-            # 窄屏放不下：活动流改为工具栏「活动流」按钮打开的独立窗口。
-            return
+            self._quote_cells.append((cell, spark))
+        self._layout_quotes()
 
         # ---------- 活动流：主窗口只显示最新一条，完整历史在「更多」里 ----------
         feed_head = tk.Frame(bottom, bg=CARD)
@@ -495,7 +502,7 @@ class Watch:
         log_wrap = tk.Frame(bottom, bg=CARD)
         log_wrap.pack(fill="x", padx=0, pady=(0, 10))
         self.log_text = tk.Text(log_wrap, bg=CARD, fg=MUTED, font=FONT_LOG, bd=0,
-                                height=2, insertbackground=TEXT,
+                                height=1, insertbackground=TEXT,
                                 padx=14, pady=3,
                                 wrap="none", state="disabled")
         self.log_text.pack(side="left", fill="x", expand=True)
@@ -508,9 +515,9 @@ class Watch:
         c.grid(row=0, column=col, sticky="nsew",
                padx=(0, 8) if col < 3 else (0, 0), pady=2)
         tk.Label(c, text=title, font=FONT_SMALL, bg=CARD, fg=MUTED).pack(
-            anchor="w", padx=14, pady=(9, 0))
+            anchor="w", padx=14, pady=(6, 0))
         v = tk.Label(c, text="—", font=FONT_BIG, bg=CARD, fg=color)
-        v.pack(anchor="w", padx=14, pady=(0, 9))
+        v.pack(anchor="w", padx=14, pady=(0, 6))
         return v
 
     def _section_title(self, parent, text):
@@ -796,14 +803,14 @@ class Watch:
             elif rolling:
                 title += " | 难度抽选中…"
             self._base_title = title
-            self.root.title(title)
+            self._set_title(title)
         # 【优惠融资】开启后，倒计时单独放标题栏（不占状态栏）
         _lbr = st.get("loan_bump_remain")
         _bt = getattr(self, "_base_title", "")
         if _lbr:
-            self.root.title(_bt + " | %s 剩余 %d 秒" % (FR_NAME, int(_lbr + 0.999)))
+            self._set_title(_bt + " | %s 剩余 %d 秒" % (FR_NAME, int(_lbr + 0.999)))
         elif _bt:
-            self.root.title(_bt)
+            self._set_title(_bt)
         # 全局开关状态（只在变化时重设字体，避免每次刷新都动控件）
         sp = st.get("special") or {}
         _sig = (bool(sp.get("fr")), bool(sp.get("slot")))
@@ -960,10 +967,9 @@ class Watch:
                        if e["kind"] in ("open", "close")
                        and _now - float(e.get("time", 0)) < 120][-3:]
         # 实际可见行数少于持仓数时才需要「更多」，不写死 7
-        try:
-            _visible = int(self.tree.cget("height"))
-        except Exception:
-            _visible = 7
+        _visible = min(self._position_rows, len(_recent) + 1) if _recent else self._position_rows
+        if int(self.tree.cget("height")) != _visible:
+            self.tree.configure(height=_visible)
         if len(_pos) > _visible:
             self.btn_hold_more.place(relx=1.0, x=-14, y=8, anchor="ne")
         else:
@@ -987,7 +993,6 @@ class Watch:
                     "%.4f" % p["entry"], "%.4f" % p["price"],
                     "%.0f" % p["margin"], "%+.0f" % p["upnl"]))
         elif _recent:
-            self.tree.configure(height=len(_recent) + 1)
             self.tree.insert("", "end", values=(
                 "（空仓）最近 %d 笔" % len(_recent), "", "", "", "", "", "", ""))
             for e in reversed(_recent):
@@ -1465,8 +1470,7 @@ def main(api_url=None):
     if not _acquire_single_instance():
         _warn_already_open()
         return False
-    size = (1920, 1080)   # AI 版固定 1920 版式
-    Watch(size).run()
+    Watch().run()
     return True
 
 
