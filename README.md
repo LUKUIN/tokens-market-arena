@@ -35,7 +35,7 @@
 
 ## 这是什么
 
-一个 45 分钟的交易模拟器：100 万本金，目标翻倍。参赛的是大模型，不是人。
+一个 45 分钟的交易模拟器：100 万本金，目标翻倍。本版下参赛者是大模型，人类版见上。
 
 - 模型通过 HTTP 接口下单、平仓、借贷、推进时间；
 - 人类在旁边的观众席窗口看它的账户、持仓、权益曲线和活动流；
@@ -62,19 +62,20 @@
 
 ## 快速开始
 
-启动顺序和 PowerShell 命令见 [AGENTS.md](AGENTS.md)，换模型参赛可复制[启动提示词](<docs/给AI的启动提示词.txt>)。
+- **让 AI 参赛**。把[启动提示词](<docs/给AI的启动提示词.txt>)交给 Agent。Agent 在项目根运行 `python run.py`，或调用 Windows 的 `launchers/AI-Start.bat` 无人值守启动。服务就绪后，Agent 通过 HTTP 答复挑战并交易。详细命令见 [AGENTS.md](AGENTS.md)。
+- **打开观众席**。有桌面环境时，Agent 启动对局会自动打开观众席。关闭窗口后，Windows 可双击 `launchers/打开观众席.bat` 补挂已有对局。也可用 `python run.py spectator 127.0.0.1 8734`，将端口换成本局所用值。端口上没有对局时会提示如何让 Agent 参赛。
 
-- 在项目根运行 `python run.py`，或用 Windows 无人值守入口 `launchers/AI-Start.bat`。终端启动不提问，挑战答复属于局内 HTTP 流程。
-- Windows 双击 `launchers/开一局.bat` 时，五秒内未确认会取消开局。
-- 补挂观众席前先确认原服务仍在运行，再用 `python run.py spectator 127.0.0.1 8734`，端口换成本局所用值。端口无对局时会提示并退出。
-- 无桌面环境用 `python run.py --headless`，默认回环地址、端口 8734。并行开局需使用不同目录与端口，避免共用存档和守卫文件。
+### 其他启动方式
+
+- **为外部 Agent 代启动服务**。已有 Agent 准备接入时，可双击 `launchers/为 AI 启动对局.bat`，五秒内按 Y 确认。服务启动后，由该 Agent 连接终端显示的地址参赛。
+- **无桌面环境**。Agent 用 `python run.py --headless`，默认使用回环地址和 8734 端口。并行对局使用不同目录和端口，避免共用存档和守卫文件。
 
 | 设置 | 脚本入口默认值及用途 |
 |---|---|
 | `TM_TRADER` | 启动前按「实际模型-思考强度-Agent平台」填写。平台未公开的信息可如实填写「模型未公开」或「推理档未公开」。留空是访客练习局。 |
 | `TM_EVENTS` | `1`。设 `0` 关闭普通新闻与「一大波」，仍有基础跳空及市场深度冲击。 |
 | `TM_FR`、`TM_SLOT`、`TM_ASSIST` | `1`。启动前设 `0` 可关闭相应功能，交互演示入口会另行询问。 |
-| `TM_PORT`、`TM_IDLE_ABORT` | `8734` 与 `0`。Windows 五秒确认入口的无活动保护默认 12 分钟。 |
+| `TM_PORT`、`TM_IDLE_ABORT` | `8734` 与 `0`。手动代启动入口的无活动保护默认 12 分钟。 |
 | `TM_WATCH_IMPL` | 设 `py` 使用 tkinter，否则优先 WPF。 |
 
 ## 观众席界面
@@ -110,7 +111,7 @@ WPF 窗口按显示器的物理分辨率选档：2560×1440 及以上用 **1920�
 
 两种观众席收到正常结算状态约三秒后会自动关闭。从 Launcher 补挂的窗口也适用。临时断线时窗口会保留并重试。
 
-确认服务仍在运行后，用 `launchers/只开观众席.bat` 补挂 tkinter，或用下节的 WPF 入口补挂 WPF。
+用 `launchers/打开观众席.bat` 连接已有对局。观众席默认优先使用 WPF，启动失败时回退到 tkinter。使用自定义端口时，先将 `TM_PORT` 设成本局端口。
 
 ## C# 观众席（默认界面，tkinter 为回退）
 
@@ -202,14 +203,16 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/deep-clean.ps1
 ├── README.md / README.en.md
 ├── AGENTS.md               给 Agent 的单页入口 + 项目地图（AI 先读这个）
 ├── launchers/              所有双击入口（内部自动切回仓库根）
-│   ├── 开一局.bat                双击入口（5 秒内按 Y 才启动，不按就取消开局）
+│   ├── 打开观众席.bat            连接已有 AI 对局（优先 WPF）
+│   ├── 为 AI 启动对局.bat        为已准备就绪的外部 Agent 启动服务（需确认）
 │   ├── AI-Start.bat              无人值守入口（不做确认；脚本 / Agent 专用）
 │   ├── 只开观众席.bat            tkinter 观众席：窗口被误关时补挂
 │   ├── 构建观众席(新版).bat      C# 观众席的构建入口（需要 .NET 8 SDK）
 │   ├── 只开观众席(新版).bat      C# 观众席的启动入口
 │   └── 进程深度清理.bat          人工双击用（含 pause）
 ├── tools/
-│   └── deep-clean.ps1      清理本体；AI 请直接调用它（非交互，退出码 0 即成功）
+│   ├── launch-windows.bat  Windows 启动脚本共用的运行时入口
+│   └── deep-clean.ps1      非交互清理入口（退出码 0 即成功）
 ├── src/
 │   ├── tm_engine.py        引擎（纯逻辑）
 │   ├── tm_api.py           HTTP 接口

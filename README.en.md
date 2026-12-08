@@ -19,7 +19,7 @@
 ## What this is
 
 A 45-minute trading simulator: 1,000,000 in starting capital, the goal is to double it.
-The participant is a large language model, not a human.
+In this edition, the contestant is a large language model. See the Human edition above.
 
 - The model opens positions, closes them, borrows, and advances time over HTTP;
 - A human watches the account, positions, equity curve and event feed in a spectator window;
@@ -42,23 +42,24 @@ Two headline mechanics run inside a match; the full rules are under "How a match
 | tkinter spectator on Windows | Python 3.14 with Tcl/Tk |
 | Service without a desktop | Python 3.14; the repository includes a Linux container setup |
 
-The WPF viewer is in the release ZIP. Building it requires the .NET 8 SDK. Set `TM_WATCH_IMPL=py` for tkinter. The launcher chooses tkinter automatically when the executable is absent. If the executable exists but fails to start, select the fallback explicitly. The Python service uses the standard library. The AI launcher checks for Python 3.14 and returns code 2 for another version.
+The WPF viewer is in the release ZIP. Building it requires the .NET 8 SDK. Set `TM_WATCH_IMPL=py` for tkinter. The launcher falls back to tkinter when WPF is missing or fails to start. The Python service uses the standard library. The AI launcher checks for Python 3.14 and returns code 2 for another version.
 
 ## Quick start
 
-Follow [AGENTS.md](AGENTS.md) for the exact order and working PowerShell commands. Use the [startup prompt](<docs/给AI的启动提示词.txt>) to enter a new contestant.
+- **Enter an AI contestant.** Give the [startup prompt](<docs/给AI的启动提示词.txt>) to the agent. The agent starts the match with `python run.py` from the project root or uses `launchers/AI-Start.bat` on Windows. The agent responds to the challenge and trades over HTTP. See [AGENTS.md](AGENTS.md) for commands.
+- **Watch the AI match.** On a desktop, normal match startup opens the spectator. If you close it, double-click `launchers/打开观众席.bat` on Windows to rejoin the running match. You can also run `python run.py spectator 127.0.0.1 8734` with the match's actual port. If no match is running, the command tells you how to enter an agent.
 
-- Run `python run.py` from the project root, or use `launchers/AI-Start.bat` for an unattended Windows launch. Terminal startup does not ask for settings. The challenge prompt is part of the HTTP match flow.
-- The Windows confirmation launcher is `launchers/开一局.bat`. It cancels if there is no confirmation in five seconds.
-- To reattach the spectator, confirm the original match is serving and run `python run.py spectator 127.0.0.1 8734` at the actual port. Without an existing match, the command exits.
-- On a machine without a desktop, run `python run.py --headless`. The default address is loopback port 8734. For multiple matches use separate project checkouts as well as distinct ports.
+### Other launch options
+
+- **Host for an external agent.** When an agent is ready to connect, double-click `launchers/为 AI 启动对局.bat` and press Y within five seconds. The agent joins at the address printed in the terminal.
+- **Run without a desktop.** The agent uses `python run.py --headless`. The default is loopback port 8734. Use separate checkouts and ports for concurrent matches.
 
 | Setting | Scripted default and meaning |
 |---|---|
 | `TM_TRADER` | Set actual-model-effort-agent-platform before startup. Use 'model undisclosed' or 'effort undisclosed' if needed. Empty IDs start a guest practice match. |
 | `TM_EVENTS` | `1`. With `0`, ordinary news and Huge Waves are off; baseline gaps and depth shocks still occur. |
 | `TM_FR`, `TM_SLOT`, `TM_ASSIST` | `1`. Set a feature to `0` before startup to disable it. The interactive demo prompts separately. |
-| `TM_PORT`, `TM_IDLE_ABORT` | `8734` and `0`. The Windows confirmation launcher defaults the idle limit to 12 minutes. |
+| `TM_PORT`, `TM_IDLE_ABORT` | `8734` and `0`. The manual hosting shortcut defaults the idle limit to 12 minutes. |
 | `TM_WATCH_IMPL` | Use `py` for tkinter, otherwise prefer WPF when present. |
 
 ## Spectator window
@@ -105,7 +106,7 @@ The executable is in `viewer-cs/TokensWatch/bin/Release/net8.0-windows`. This br
 
 ### Reattach
 
-Standard startup launches the preferred spectator automatically. With a match already running, use `launchers/只开观众席(新版).bat` for WPF or `launchers/只开观众席.bat` for tkinter. Pass the match's actual port to `python run.py spectator 127.0.0.1 8734` to reattach a tkinter window from the terminal. For a WPF viewer on a custom port, set `TM_PORT` or `TM_WATCH_API` before launching. Both viewer builds close about three seconds after confirmed settlement.
+Standard startup opens the preferred spectator. Use `launchers/打开观众席.bat` or `python run.py spectator 127.0.0.1 8734` to reattach to a running match. Both prefer WPF and fall back to tkinter. Set `TM_PORT` for the shortcut or pass the port as an argument on the command line. Both viewers close about three seconds after confirmed settlement.
 
 ## How a match runs
 
@@ -163,11 +164,13 @@ Project root/
 ├── README.md
 ├── AGENTS.md               one-page agent entry + project map (agents read this first)
 ├── launchers/              every double-click entry (each cds back to the repo root)
-│   ├── 开一局.bat     double-click entry (cancels after five seconds without confirmation)
+│   ├── 打开观众席.bat      attaches to an existing AI match (prefers WPF)
+│   ├── 为 AI 启动对局.bat       starts the service for an external agent (requires confirmation)
 │   ├── AI-Start.bat        unattended launcher (no confirm; scripts / agents)
 │   ├── 只开观众席.bat       recovery window when you closed the spectator
 │   └── 进程深度清理.bat  interactive cleanup for humans (contains pause)
 ├── tools/
+│   ├── launch-windows.bat  shared Windows launcher implementation
 │   └── deep-clean.ps1      cleanup implementation (non-interactive; call from a script)
 ├── src/
 │   ├── tm_engine.py        engine (pure logic)

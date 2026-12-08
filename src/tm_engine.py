@@ -400,7 +400,7 @@ SESSION_MINUTES = 45
 # 无活动自动收尾：定档后连续 N 分钟没有任何「改变对局状态的动作」就结算，
 # 避免人类误启后空转 45 分钟。
 # 默认 0 = 关闭：评测与开发路径不该被无活动计时影响可比性；
-# 只有人类双击入口（开一局.bat）显式设 TM_IDLE_ABORT=12。
+# 手动代启动入口（为 AI 启动对局.bat）默认设 TM_IDLE_ABORT=12。
 # 判定用 tick 数而非墙钟 —— 经 HTTP 参赛的 Agent 与 bench.py 的无头基线
 # 因此是同一语义：同一套规则，同一局有效时长。
 IDLE_ABORT_MINUTES = _env_int(os.environ.get("TM_IDLE_ABORT"), 0)
@@ -421,7 +421,7 @@ def _idle_rule_text():
             % (IDLE_ABORT_MINUTES, "、".join(IDLE_ACTION_LABELS)))
 
 
-ENGINE_VERSION = "1.2.30"
+ENGINE_VERSION = "1.2.31"
 PROTOCOL_VERSION = 1        # Agent 接口协议版本。破坏兼容的变化必须 +1，
                             # 并同步 docs/ai-protocol.md 与 /health 的 protocol 字段。
 
@@ -477,7 +477,7 @@ _TRADER_CACHE = None
 
 
 def _env_trader():
-    """启动时由 开一局.bat 注入的环境变量。
+    """启动时可由 Agent 的运行环境提供。
 
     返回 (名字, 是否未命名)。未命名说明没走启动器，玩家可能绕过了开局流程。
     """

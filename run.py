@@ -269,9 +269,18 @@ def _run_spectator(host="127.0.0.1", port=8734):
     """打开观众席并连接已有对局。"""
     if not _probe(host, port):
         print("  在 %s:%d 没有找到正在运行的对局。" % (host, port))
+        print("  要观看新对局，请把 docs/给AI的启动提示词.txt 交给 Agent。对局启动后会自动打开观众席。")
         return 1
+    from tm_watch_launch import start_wpf
+
+    api_url = "http://%s:%d" % (host, port)
+    spectator, failure = start_wpf(os.path.dirname(os.path.abspath(__file__)), api_url)
+    if spectator is not None:
+        return spectator.wait()
+    if failure:
+        print("  WPF 启动失败（%s），本次打开 tkinter 观众席。" % failure)
     import tm_watch_ai
-    tm_watch_ai.main(api_url="http://%s:%d" % (host, port))
+    tm_watch_ai.main(api_url=api_url)
     return 0
 
 
@@ -382,7 +391,7 @@ def _run_ai(interactive=False, port=None):
         trader = _contestant_from_env()
         if trader is None:
             return 2
-        # 与 开一局.bat 和引擎 _env_events() 的默认保持一致：未设置时开启随机事件
+        # 与引擎 _env_events() 的默认保持一致：未设置时开启随机事件
         events_on = (os.environ.get("TM_EVENTS") or "1") == "1"
 
     os.environ["TM_TRADER"] = trader

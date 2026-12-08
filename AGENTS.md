@@ -17,7 +17,7 @@ $env:TM_ASSIST = '1'
 python run.py
 ```
 
-`launchers/AI-Start.bat` 是 Windows 无人值守入口，`launchers/开一局.bat` 有开局确认。常规启动会打开观众席，无桌面环境使用 `--headless`。如果设了 `TM_PORT`，请替换以下命令的端口。
+Windows 也可调用 `launchers/AI-Start.bat` 无人值守启动。常规启动会打开观众席，无桌面环境使用 `--headless`。如果设了 `TM_PORT`，请替换以下命令的端口。
 
 ## 等服务、答复挑战、定档
 
