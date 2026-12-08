@@ -257,9 +257,18 @@ def _run_spectator(host="127.0.0.1", port=8734):
     """Attach a spectator to an existing match."""
     if not _probe(host, port):
         print("  No active match at %s:%d." % (host, port))
+        print("  To watch a new match, give docs/Startup-Prompt-For-The-AI.txt to an agent. The spectator opens when the agent starts the match.")
         return 1
+    from tm_watch_launch import start_wpf
+
+    api_url = "http://%s:%d" % (host, port)
+    spectator, failure = start_wpf(os.path.dirname(os.path.abspath(__file__)), api_url)
+    if spectator is not None:
+        return spectator.wait()
+    if failure:
+        print("  WPF failed to start (%s). Opening the tkinter spectator." % failure)
     import tm_watch_ai
-    tm_watch_ai.main(api_url="http://%s:%d" % (host, port))
+    tm_watch_ai.main(api_url=api_url)
     return 0
 
 
@@ -320,7 +329,7 @@ def _run_ai(interactive=False, port=None):
         trader = _contestant_from_env()
         if trader is None:
             return 2
-        # Match Start Match.bat and the engine's _env_events() default: events on when unset
+        # Match the engine's _env_events() default: events on when unset.
         events_on = (os.environ.get("TM_EVENTS") or "1") == "1"
 
     os.environ["TM_TRADER"] = trader

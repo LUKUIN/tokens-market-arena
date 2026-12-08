@@ -401,7 +401,7 @@ SESSION_MINUTES = 45
 # the difficulty lock, so a human who double-clicks the AI launcher does not
 # burn 45 idle minutes.
 # Default 0 (disabled): evaluation and development paths must not be affected by
-# inactivity timing. The human double-click entry (Start Match.bat) sets
+# inactivity timing. The manual hosting shortcut (Host AI Match.bat) sets
 # TM_IDLE_ABORT=12; AI Start.bat keeps it at 0.
 # The timer counts ticks, not wall-clock -- so an Agent over HTTP and the
 # headless baseline in bench.py share one rule and one effective match length.
@@ -423,7 +423,7 @@ def _idle_rule_text():
             "activity'. Read-only calls (/state, /prices, /rules) do not count, so "
             "slow thinking is never cut short. TM_IDLE_ABORT tunes it, 0 disables"
             % ("/".join(IDLE_ACTION_LABELS), IDLE_ABORT_MINUTES))
-ENGINE_VERSION = "1.2.30"
+ENGINE_VERSION = "1.2.31"
 PROTOCOL_VERSION = 1        # Agent-facing protocol version. Any field add/remove or semantic change must bump it,
                             # and docs/ai-protocol.md plus the /health "protocol" field must be updated in step.
 
@@ -480,7 +480,7 @@ _TRADER_CACHE = None
 
 
 def _env_trader():
-    """Environment variables injected by Start Match.bat at startup.
+    """Optional environment variables from the agent's launch environment.
 
     Returns (name, unnamed). Unnamed means the launcher was skipped, so the player may have bypassed the start flow.
     """

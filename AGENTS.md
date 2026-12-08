@@ -17,7 +17,7 @@ $env:TM_ASSIST = '1'
 python run.py
 ```
 
-`launchers/AI Start.bat` starts unattended on Windows. `launchers/Start Match.bat` is the confirmation launcher. Normal startup opens a spectator. Use `--headless` for a session without a desktop. If you set `TM_PORT`, substitute that port in the HTTP commands below.
+`launchers/AI Start.bat` starts unattended on Windows. Normal startup opens a spectator. Use `--headless` for a session without a desktop. If you set `TM_PORT`, substitute that port in the HTTP commands below.
 
 ## Wait, answer the challenge, lock difficulty
 

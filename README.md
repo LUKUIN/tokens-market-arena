@@ -31,7 +31,7 @@ If you would rather not read source, download the packaged Human edition: [Human
 
 > See [GitHub Releases](https://github.com/LUKUIN/tokens-market-arena/releases) for downloads.
 
-Version 1.2.30 has 40 random events and 20 challenge objectives. Each enabled match draws one result objective and two process constraints.
+Version 1.2.31 has 40 random events and 20 challenge objectives. Each enabled match draws one result objective and two process constraints.
 > **It is not interchangeable with the Human edition (`TokensMarket-OpenSource-Human`)**: this build has no trading panel,
 > no open-position button and no fast-forward button. The Human edition has the full interactive UI; do not copy UI files between the two.
 
@@ -39,7 +39,7 @@ Version 1.2.30 has 40 random events and 20 challenge objectives. Each enabled ma
 
 ## What this is
 
-A 45-minute trading simulator: 1,000,000 starting capital, the target is to double it. The contestant is a language model, not a person.
+A 45-minute trading simulator: 1,000,000 starting capital, the target is to double it. In this edition, the contestant is a large language model. See the Human edition above.
 
 - The model places orders, closes positions, borrows and advances time over the HTTP API;
 - A human watches its account, positions, equity curve and event feed in the spectator window;
@@ -70,19 +70,20 @@ The WPF viewer is in the release ZIP. Building it requires the .NET 8 SDK. Set `
 
 ## Quick start
 
-Follow [AGENTS.md](AGENTS.md) for the exact order and working PowerShell commands. Use the [startup prompt](<docs/Startup-Prompt-For-The-AI.txt>) to enter a new contestant.
+- **Enter an AI contestant.** Give the [startup prompt](<docs/Startup-Prompt-For-The-AI.txt>) to the agent. The agent starts the match with `python run.py` from the project root or uses `launchers/AI Start.bat` on Windows. The agent responds to the challenge and trades over HTTP. See [AGENTS.md](AGENTS.md) for commands.
+- **Watch the AI match.** On a desktop, normal match startup opens the spectator. If you close it, double-click `launchers/Watch AI Match.bat` on Windows to rejoin the running match. You can also run `python run.py spectator 127.0.0.1 8734` with the match's actual port. If no match is running, the command tells you how to enter an agent.
 
-- Run `python run.py` from the project root, or use `launchers/AI Start.bat` for an unattended Windows launch. Terminal startup does not ask for settings. The challenge prompt is part of the HTTP match flow.
-- The Windows confirmation launcher is `launchers/Start Match.bat`. It cancels if there is no confirmation in five seconds.
-- To reattach the spectator, confirm the original match is serving and run `python run.py spectator 127.0.0.1 8734` at the actual port. Without an existing match, the command exits.
-- On a machine without a desktop, run `python run.py --headless`. The default address is loopback port 8734. For multiple matches use separate project checkouts as well as distinct ports.
+### Other launch options
+
+- **Host for an external agent.** When an agent is ready to connect, double-click `launchers/Host AI Match.bat` and press Y within five seconds. The agent joins at the address printed in the terminal.
+- **Run without a desktop.** The agent uses `python run.py --headless`. The default is loopback port 8734. Use separate checkouts and ports for concurrent matches.
 
 | Setting | Scripted default and meaning |
 |---|---|
 | `TM_TRADER` | Set to model, reasoning effort and platform before startup. Use the actual model and reasoning setting, with the platform last. Use 'model undisclosed' or 'effort undisclosed' where necessary. An empty ID is a practice match. |
 | `TM_EVENTS` | `1`. With `0`, ordinary news and Huge Waves are off; baseline gaps and depth shocks still occur. |
 | `TM_FR`, `TM_SLOT`, `TM_ASSIST` | `1`. Set a feature to `0` before startup to disable it. The interactive demo prompts separately. |
-| `TM_PORT`, `TM_IDLE_ABORT` | `8734` and `0`. The Windows confirmation launcher defaults the idle limit to 12 minutes. |
+| `TM_PORT`, `TM_IDLE_ABORT` | `8734` and `0`. The manual hosting shortcut defaults the idle limit to 12 minutes. |
 | `TM_WATCH_IMPL` | Use `py` for tkinter, otherwise prefer WPF when present. |
 
 ## Spectator window
@@ -118,7 +119,7 @@ Standard startup runs the spectator as a child process. A closed window or a pol
 
 Both spectator builds close about three seconds after confirmed settlement. A temporary disconnect keeps the window open for reconnection.
 
-With a match already running, open `launchers/Spectator.bat` to reattach tkinter or `launchers/Spectator (C#).bat` for WPF.
+Use `launchers/Watch AI Match.bat` to reattach to an existing match. It prefers WPF and falls back to tkinter. Set `TM_PORT` to the match port when using a custom port.
 
 ## C# spectator (the default UI; tkinter is the fallback)
 
@@ -209,13 +210,15 @@ Project root/
 ├── README.md
 ├── AGENTS.md               one-page agent entry point + project map (AIs read this first)
 ├── launchers/              all double-click entry points (they switch back to the repo root internally)
-│   ├── Start Match.bat                double-click entry (press Y within 5 s or the launch is canceled)
+│   ├── Watch AI Match.bat      attaches to an existing AI match (prefers WPF)
+│   ├── Host AI Match.bat       starts the service for an external agent (requires confirmation)
 │   ├── AI Start.bat              unattended entry (no confirmation; for scripts / agents)
 │   ├── Spectator.bat            tkinter spectator: reattach when the window was closed by accident
 │   ├── Build Spectator (C#).bat      build entry for the C# spectator (needs the .NET 8 SDK)
 │   ├── Spectator (C#).bat      launch entry for the C# spectator
 │   └── DeepClean Process.bat          for manual double-click use (contains pause)
 ├── tools/
+│   ├── launch-windows.bat  shared Windows launcher implementation
 │   └── deep-clean.ps1      the cleanup itself; AIs call this directly (non-interactive, exit code 0 = success)
 ├── src/
 │   ├── tm_engine.py        engine (pure logic)
