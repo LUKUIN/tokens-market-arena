@@ -18,6 +18,8 @@ import tkinter.font as tkfont
 from tkinter import ttk, messagebox
 import urllib.request
 
+from tm_watch_display import WindowsDisplay, enable_physical_pixels
+
 # The service port is configurable (run.py TM_PORT or the CLI argument); the spectator
 # must follow it, otherwise a service on 8740 leaves the UI stuck on "waiting to start".
 API = (os.environ.get("TM_WATCH_API") or "http://127.0.0.1:8734").rstrip("/")
@@ -35,12 +37,6 @@ _LOCK_SOCK = None
 # Window / taskbar icon (yen symbol, multi-size ico)
 ICO_PATH = os.path.join(HERE, "app.ico")
 
-# Font scaling: the smaller the window, the larger the font.
-# Viewing distance stays the same, so shrinking the font with the window makes it unreadable;
-# so a small window actually bumps the font up and spends the saved space on type size.
-_UI_SCALE = {"v": 1.0}
-
-
 def _fmt_ff(sec):
     """Render fast-forward budget as "Xm YYs".
 
@@ -55,29 +51,6 @@ def _fmt_ff(sec):
     if sec < 0:
         sec = 0
     return "%dm %02ds" % (sec // 60, sec % 60)
-
-
-def _ui_font_factor(width):
-    f = 1.0 + max(0.0, (1920 - int(width)) / 1920.0) * 0.55
-    return round(f, 3)
-
-
-def _apply_ui_scale(win, width):
-    f = _ui_font_factor(width)
-    _UI_SCALE["v"] = f
-    try:
-        win.tk.call("tk", "scaling", 1.333 * f)
-    except Exception:
-        pass
-    return f
-
-
-RESOLUTIONS = [
-    (1366, 768, "1366 × 768"),
-    (1400, 900, "1400 × 900"),
-    (1600, 900, "1600 × 900"),
-    (1920, 1080, "1920 × 1080"),
-]
 
 
 def _hide_close_button(win):
@@ -203,21 +176,22 @@ def _fit_title(name, limit=44):
 
 
 class Watch:
-    def __init__(self, size=(1920, 1080)):
+    def __init__(self, size=None):
+        dpi_aware = enable_physical_pixels()
         self.root = tk.Tk()
-        self.root.title("Tokens Trading Market")
-        self.W, self.H = int(size[0]), int(size[1])
-        self.S = self.W / 1920.0
-        # Bigger fonts make the content taller; narrow screens must tighten vertical padding to fit the layout back into view
-        self.V = 1.0 if self.H >= 1000 else (0.84 if self.H >= 860 else 0.72)
-        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
-        px = max(0, (sw - self.W) // 2)
-        py = max(0, (sh - self.H) // 2 - 30)
-        self.root.geometry("%dx%d+%d+%d" % (self.W, self.H, px, py))
         self.root.resizable(False, False)
-        self.root.configure(bg=BG)
-        # Font size: smaller window means bigger font (not scaled down with the window), so small windows stay readable
-        _apply_ui_scale(self.root, self.W)
+        self._display = WindowsDisplay(self.root, size) if dpi_aware else None
+        physical_size = self._display.fit(center=True) if self._display else None
+        if physical_size is None:
+            self._display = None
+            width, height = size or (1920, 1080)
+            sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+            px = max(0, (sw - width) // 2)
+            py = max(0, (sh - height) // 2 - 30)
+            self.root.geometry("%dx%d+%d+%d" % (width, height, px, py))
+            physical_size = width, height
+        self._set_size(physical_size)
+        self._set_title("Tokens Trading Market")
         _apply_icon(self.root)
         # The main window cannot be closed: there would be no GUI left while the process idles in the background.
         # Only minimize is allowed (the toolbar button); exit goes through "End and settle".
@@ -238,19 +212,56 @@ class Watch:
         self._last_tick = -1
         self.st = None
         self._tp = None
-        # Narrow screens cannot fit the activity feed: skip it in the main window and open it from a toolbar button instead
-        # Only 1920x1080 gets the full layout; 1366x768 / 1400x900 / 1600x900 all count as narrow
-        self.narrow = False   # AI edition uses a fixed full layout; the feed is inline, no resolution picker
         self._loan_win = None
         self._loan_left = None
         self.log_text = None
         self._log_win = None
 
         self._build()
+        if self._display:
+            self.root.after(500, self._refresh_display)
         self.refresh()
         # The AI build shows no rules dialog (rules live in README / the /rules endpoint)
 
     # ------------------------------------------------------------ layout
+    def _set_size(self, size):
+        self.W, self.H = size
+        self.V = 1.0 if self.H >= 1000 else (0.84 if self.H >= 860 else 0.72)
+        self._chart_height = 236 if self.H >= 1000 else (180 if self.H >= 860 else 130)
+        self._position_rows = 7 if self.H >= 1000 else (4 if self.H >= 860 else 2)
+        # Keep point-based Tk fonts at a physical 96-DPI baseline.
+        self.root.tk.call("tk", "scaling", 4 / 3 * min(1, self.W / 1280, self.H / 720))
+
+    def _set_title(self, title):
+        self._shown_title = title
+        if self._display:
+            override = " (TM_WATCH_SIZE)" if self._display.override else ""
+            title += f" [{self.W}x{self.H}{override}]"
+        self.root.title(title)
+
+    def _refresh_display(self):
+        if self.root.state() == "normal":
+            size = self._display.fit()
+            if size and size != (self.W, self.H):
+                self._set_size(size)
+                self._set_title(self._shown_title)
+                self.lbl_trader.configure(wraplength=max(280, self.W - 36))
+                self.equity_canvas.configure(height=self._chart_height)
+                self.tree.configure(height=self._position_rows)
+                self._layout_quotes()
+        self.root.after(500, self._refresh_display)
+
+    def _layout_quotes(self):
+        compact = self.W < 1450 or self.H < 820
+        columns = 7 if compact else 4
+        for col in range(7):
+            self._quote_grid.columnconfigure(col, weight=int(col < columns),
+                                              uniform="px" if col < columns else "")
+        for index, (cell, spark) in enumerate(self._quote_cells):
+            row, col = divmod(index, columns)
+            cell.grid(row=row, column=col, sticky="w", padx=(0, 8), pady=2)
+            spark.configure(width=min(120, max(36, (self.W - 72) // columns - 20)) if compact else 150)
+
     def _build(self):
         root = self.root
 
@@ -313,7 +324,7 @@ class Watch:
 
         # ---------- KPI cards ----------
         metrics = tk.Frame(root, bg=BG)
-        metrics.pack(fill="x", padx=14, pady=(10, 6))
+        metrics.pack(fill="x", padx=14, pady=(5, 4))
         self.lbl_equity = self._metric(metrics, 0, "Equity (Tokens)", BLUE, "Current account value")
         self.lbl_pnl = self._metric(metrics, 1, "Total P&L", TEXT, "vs initial capital")
         self.lbl_margin = self._metric(metrics, 2, "Margin level", TEXT, "Below 100% triggers a call")
@@ -325,27 +336,27 @@ class Watch:
         bar = card(root)
         bar.pack(fill="x", padx=14, pady=(0, 4))
         self.lbl_loan = tk.Label(bar, text="Credit Tokens: —", font=FONT, bg=CARD, fg=BLUE)
-        self.lbl_loan.pack(side="left", padx=16, pady=7)
+        self.lbl_loan.pack(side="left", padx=16, pady=4)
         self.lbl_extra = tk.Label(bar, text="", font=FONT_BAR, bg=CARD, fg=MUTED)
         self.lbl_extra.pack(side="left", padx=(0, 16))
         # Ledger-audit slot: empty by default, turns red only when /state reports a problem.
         self.lbl_audit = tk.Label(bar, text="", font=FONT_BAR, bg=CARD, fg=RED)
-        self.lbl_audit.pack(side="right", padx=16, pady=7)
+        self.lbl_audit.pack(side="right", padx=16, pady=4)
         # Abnormal exit of the previous run: more important than a normal market event
         self.lbl_abn = tk.Label(bar, text="", font=FONT_BAR, bg=CARD, fg=RED)
-        self.lbl_abn.pack(side="right", padx=16, pady=7)
+        self.lbl_abn.pack(side="right", padx=16, pady=4)
         self.lbl_status = tk.Label(bar, text="Waiting for connection...", font=FONT, bg=CARD, fg=MUTED)
-        self.lbl_status.pack(side="right", padx=16, pady=7)
+        self.lbl_status.pack(side="right", padx=16, pady=4)
 
         # ---------- Status row 2: numbers that move every tick ----------
         bar2 = card(root)
         bar2.pack(fill="x", padx=14, pady=(0, 6))
         self.lbl_target_abs = tk.Label(bar2, text="Target —", font=FONT_BAR, bg=CARD, fg=MUTED)
-        self.lbl_target_abs.pack(side="left", padx=16, pady=5)
+        self.lbl_target_abs.pack(side="left", padx=16, pady=3)
         self.lbl_stats = tk.Label(bar2, text="Drawdown — | Sharpe —", font=FONT_BAR, bg=CARD, fg=MUTED)
         self.lbl_stats.pack(side="left", padx=(0, 16))
         self.lbl_ff = tk.Label(bar2, text="Fast-forward —", font=FONT_BAR, bg=CARD, fg=MUTED)
-        self.lbl_ff.pack(side="right", padx=16, pady=5)
+        self.lbl_ff.pack(side="right", padx=16, pady=3)
 
         # ---------- Time progress bar ----------
         tbar = tk.Frame(root, bg=CARD)
@@ -360,14 +371,13 @@ class Watch:
 
         # ---------- Middle: equity curve (left, primary) + runtime status (right) ----------
         mid = tk.Frame(root, bg=BG)
-        mid.pack(fill="both", expand=True, padx=14, pady=(0, 6))
 
         left = card(mid)
         left.pack(side="left", fill="both", expand=True)
         self._section_title(left, "Equity curve (Tokens)")
-        self.equity_canvas = tk.Canvas(left, bg=CARD, height=236, bd=0,
+        self.equity_canvas = tk.Canvas(left, bg=CARD, height=self._chart_height, bd=0,
                                        highlightthickness=0)
-        self.equity_canvas.pack(fill="both", expand=True, padx=14, pady=(0, 12))
+        self.equity_canvas.pack(fill="both", expand=True, padx=14, pady=(0, 5))
 
         # The right column only shows values the engine really provides; no invented request/latency numbers.
         right = card(mid)
@@ -393,7 +403,6 @@ class Watch:
 
         # ---------- Positions (full width) ----------
         hold = card(root)
-        hold.pack(fill="x", padx=14, pady=(0, 6))
         self._section_title(hold, "Positions")
 
         style = ttk.Style()
@@ -407,14 +416,14 @@ class Watch:
                         font=FONT_SMALL, borderwidth=0, relief="flat")
         style.map("Tm.Treeview", background=[("selected", "#BFD9F2")],
                   foreground=[("selected", TEXT)])
-        # The positions table is fixed at 7 rows (its pre-revamp height); overflow scrolls internally.
+        # The positions preview fits the window height. Overflow scrolls inside the table.
         # When the row count exceeds the visible rows a "More" affordance appears at the header right and opens a live full table.
         tree_wrap = tk.Frame(hold, bg=CARD)
         tree_wrap.pack(fill="x", padx=10, pady=(0, 10))
         self.tree_wrap = tree_wrap
         self.tree = ttk.Treeview(
             tree_wrap, columns=("pair", "side", "lots", "leverage", "entry", "price", "margin", "upnl"),
-            show="headings", height=7, style="Tm.Treeview", selectmode="none")
+            show="headings", height=self._position_rows, style="Tm.Treeview", selectmode="none")
         for col, title, width in (
                 ("pair", "Pair", 196), ("side", "Side", 50), ("lots", "Lots", 62),
                 ("leverage", "Leverage", 62), ("entry", "Entry", 88), ("price", "Last", 88),
@@ -449,19 +458,19 @@ class Watch:
 
         # ---------- Bottom: prices + event feed ----------
         bottom = card(root)
-        bottom.pack(fill="both", expand=True, padx=14, pady=(0, max(4, int(12 * self.V))))
+        # Reserve space for the quote and activity panels before laying out the flexible chart.
+        bottom.pack(side="bottom", fill="x", padx=14, pady=(0, 6))
+        hold.pack(side="bottom", fill="x", padx=14, pady=(0, 6))
+        mid.pack(fill="both", expand=True, padx=14, pady=(0, 6))
         self._section_title(bottom, "Prices")
 
-        price_grid = tk.Frame(bottom, bg=CARD)
-        price_grid.pack(fill="x", padx=12, pady=(0, 8))
-        for _c in range(4):
-            price_grid.grid_columnconfigure(_c, weight=1, uniform="px")
+        self._quote_grid = tk.Frame(bottom, bg=CARD)
+        self._quote_grid.pack(fill="x", padx=12, pady=(0, 4))
+        self._quote_cells = []
         self.price_labels = {}
-        for idx, sym in enumerate(PAIR_ORDER):
-            row, col = divmod(idx, 4)
-            cell = tk.Frame(price_grid, bg=CARD)
-            cell.grid(row=row, column=col, sticky="w", padx=(0, 14), pady=4)
-            tk.Frame(cell, bg=PAIR_COLORS.get(sym, MUTED), width=3, height=46).pack(side="left")
+        for sym in PAIR_ORDER:
+            cell = tk.Frame(self._quote_grid, bg=CARD)
+            tk.Frame(cell, bg=PAIR_COLORS.get(sym, MUTED), width=3, height=36).pack(side="left")
             inner = tk.Frame(cell, bg=CARD)
             inner.pack(side="left", padx=(7, 0))
             _top = tk.Frame(inner, bg=CARD)
@@ -475,10 +484,8 @@ class Watch:
                               highlightthickness=0)
             spark.pack(anchor="w")
             self.price_labels[sym] = (name, val, spark)
-
-        if self.narrow:
-            # Narrow window: the feed moves to a separate window opened from the toolbar.
-            return
+            self._quote_cells.append((cell, spark))
+        self._layout_quotes()
 
         # ---------- Event feed header: title + filter buttons ----------
         feed_head = tk.Frame(bottom, bg=CARD)
@@ -496,7 +503,7 @@ class Watch:
         log_wrap = tk.Frame(bottom, bg=CARD)
         log_wrap.pack(fill="x", padx=0, pady=(0, 10))
         self.log_text = tk.Text(log_wrap, bg=CARD, fg=MUTED, font=FONT_LOG, bd=0,
-                                height=2, insertbackground=TEXT,
+                                height=1, insertbackground=TEXT,
                                 padx=14, pady=3,
                                 wrap="none", state="disabled")
         self.log_text.pack(side="left", fill="x", expand=True)
@@ -509,9 +516,9 @@ class Watch:
         c.grid(row=0, column=col, sticky="nsew",
                padx=(0, 8) if col < 3 else (0, 0), pady=2)
         tk.Label(c, text=title, font=FONT_SMALL, bg=CARD, fg=MUTED).pack(
-            anchor="w", padx=14, pady=(9, 0))
+            anchor="w", padx=14, pady=(6, 0))
         v = tk.Label(c, text="—", font=FONT_BIG, bg=CARD, fg=color)
-        v.pack(anchor="w", padx=14, pady=(0, 9))
+        v.pack(anchor="w", padx=14, pady=(0, 6))
         return v
 
     def _section_title(self, parent, text):
@@ -800,14 +807,14 @@ class Watch:
             elif rolling:
                 title += " | Choosing difficulty..."
             self._base_title = title
-            self.root.title(title)
+            self._set_title(title)
         # [Preferred Financing] countdown goes in the title bar (not the status bar)
         _lbr = st.get("loan_bump_remain")
         _bt = getattr(self, "_base_title", "")
         if _lbr:
-            self.root.title(_bt + " | %s %d s left" % (FR_NAME, int(_lbr + 0.999)))
+            self._set_title(_bt + " | %s %d s left" % (FR_NAME, int(_lbr + 0.999)))
         elif _bt:
-            self.root.title(_bt)
+            self._set_title(_bt)
         # Global switch state (reset fonts only on change; avoid touching widgets on every refresh)
         sp = st.get("special") or {}
         _sig = (bool(sp.get("fr")), bool(sp.get("slot")))
@@ -964,10 +971,9 @@ class Watch:
                        if e["kind"] in ("open", "close")
                        and _now - float(e.get("time", 0)) < 120][-3:]
         # Only needed when the visible row count is below the position count; do not hard-code 7
-        try:
-            _visible = int(self.tree.cget("height"))
-        except Exception:
-            _visible = 7
+        _visible = min(self._position_rows, len(_recent) + 1) if _recent else self._position_rows
+        if int(self.tree.cget("height")) != _visible:
+            self.tree.configure(height=_visible)
         if len(_pos) > _visible:
             self.btn_hold_more.place(relx=1.0, x=-14, y=8, anchor="ne")
         else:
@@ -991,7 +997,6 @@ class Watch:
                     "%.4f" % p["entry"], "%.4f" % p["price"],
                     "%.0f" % p["margin"], "%+.0f" % p["upnl"]))
         elif _recent:
-            self.tree.configure(height=len(_recent) + 1)
             self.tree.insert("", "end", values=(
                 "(Flat) · last %d" % len(_recent), "", "", "", "", "", "", ""))
             for e in reversed(_recent):
@@ -1459,8 +1464,7 @@ def main(api_url=None):
     if not _acquire_single_instance():
         _warn_already_open()
         return False
-    size = (1920, 1080)   # AI edition uses a fixed 1920 layout
-    Watch(size).run()
+    Watch().run()
     return True
 
 
