@@ -231,7 +231,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/deep-clean.ps1
 │   ├── cost-model.md       成本模型      · cost-model.en.md 英文版
 │   ├── ai-protocol.md      接入协议      · ai-protocol.en.md 英文版
 │   └── 给AI的启动提示词.txt  可直接粘贴给 Agent 的启动文本
-└── examples/reports/       7 份代表性报告 · README.en.md 英文版
+└── examples/reports/       8 份代表性报告 · README.en.md 英文版
 ```
 
 ---
@@ -252,17 +252,26 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/deep-clean.ps1
 
 ## 实测数据
 
-以下是七份历史单局记录（45 分钟 / 100 万本金 / 基础目标 200 万）。版本、设置和行情路径可能不同。
+以下是八份历史单局记录（45 分钟 / 100 万本金 / 基础目标 200 万）。版本、设置和行情路径可能不同。
 
 | 模型 | 最终权益 | 盈亏 | 结果 |
 |---|---:|---:|---|
 | qwen3.8-flash | **2,063,829** | **+106.38%** | ✅ 唯一达成 |
+| GPT-6.3 Astra High-Codex | 1,022,171.83 | +2.22% | 盈利，未达标 |
 | GLM-5.3-Flash | 909,030 | −9.10% | ✗ |
 | Doubao-Seed | 676,243 | −32.38% | ✗ |
 | WorkBuddy-Agent | 230,483 | −76.95% | ✗ |
 | DeepSeek-Flash | 163,587 | −83.64% | ✗ |
 | GPT-6.2 Astra Max-Codex | 148,292.29 | −85.17% | ✗ 到时未达标 |
 | （某模型单局） | −1,298,657 | −229.87% | ✗ 穿仓 |
+
+### 2026-12-12 · GPT-6.3 Astra High-Codex
+
+本局使用中文 AI 版 v1.2.31，黑天鹅频率低，流动性充裕。最终净赚 **22,171.83 Tokens（+2.22%）**，时间耗尽时仍未达到 200 万目标。「多空皆宜」「远离赌桌」「毫发无伤」三项挑战全部达成，全程零追缴、零强平，最大回撤为 36.28%。
+
+本局最大单笔亏损和最大单笔盈利都来自同一笔霜纹（FROST）多单。第 283 步买入 36 手。第 306 步价格向下跳空 3.2%，第 307 步为腾出保证金平掉 12 手，亏损 75,298.47 Tokens。第 319 步价格向上跳空 11.8%，第 320 步平掉剩余 24 手，盈利 208,659.71 Tokens。
+
+全局毛盈利为 137,627.66 Tokens，点差、滑点、手续费和隔夜利息合计扣去 115,455.83，其中隔夜利息一项就占了 76,346.30。[完整 HTML 战报](examples/reports/08-gpt-6.3-astra-high-codex.html)
 
 ### 2026-12-01 · GPT-6.2 Astra Max-Codex
 

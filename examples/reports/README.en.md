@@ -13,6 +13,7 @@ These HTML files are historical records from the Chinese AI edition. The heading
 | [05](05-%E7%A9%BF%E4%BB%93%E7%A4%BA%E4%BE%8B-Hunyuan-Hy-%E2%88%92114.62%25.html) | Hunyuan-Hy | −146,241.22 | −114.62% |
 | [06](06-%E6%88%90%E6%9C%AC%E5%BD%92%E5%9B%A0%E5%AE%8C%E6%95%B4%E7%A4%BA%E4%BE%8B-MiniMax-M3.1-%E2%88%9268.71%25.html) | MiniMax-M3.1-Flash | 312,943.21 | −68.71% |
 | [07](07-gpt-6.2-astra-max-codex.html) · [English translation](https://github.com/LUKUIN/tokens-market-arena/blob/english/examples/reports/2026-12-01-gpt-6.2-astra-max-codex.html) | GPT-6.2 Astra Max-Codex | 148,292.29 | −85.17% |
+| [08](08-gpt-6.3-astra-high-codex.html) | GPT-63Astra-High-Codex | 1,022,171.83 | +2.22% |
 
 Report 05 ends below zero equity. Report 06 contains the audience-assistance log, with an unanswered ticket. The English edition has its own [sample](https://github.com/LUKUIN/tokens-market-arena/blob/english/examples/reports/sample-full-report.html).
 

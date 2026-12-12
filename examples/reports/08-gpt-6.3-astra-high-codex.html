@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>赛后报告 - GPT-63Astra-High-Codex - 2026-12-12 14:18:36</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #edf1f7;
+  --surface: #fff;
+  --inset: #f6f8fb;
+  --line: #dbe2eb;
+  --ink: #182334;
+  --muted: #505e70;
+  --accent: #005fb8;
+  --accent-soft: #e9f3ff;
+  --hover: #f0f5fc;
+  --up: #08703d;
+  --up-soft: #e6f4ec;
+  --down: #ae251f;
+  --down-soft: #fceceb;
+  --warn: #7a5300;
+  --chart-grid: #dfe6f0;
+  --shadow: 0 2px 4px #1b36510d, 0 8px 24px #1b36510a;
+  --radius: 12px;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141922;
+    --surface: #1c2430;
+    --inset: #171e28;
+    --line: #374453;
+    --ink: #f0f4fb;
+    --muted: #bac7d6;
+    --accent: #78bcff;
+    --accent-soft: #20374e;
+    --hover: #27384b;
+    --up: #7ddeaa;
+    --up-soft: #203a31;
+    --down: #ff9a94;
+    --down-soft: #442c30;
+    --warn: #ffd16b;
+    --chart-grid: #344351;
+    --shadow: 0 8px 24px #0003;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.55 "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+}
+.wrap {
+  width: min(100%, 1360px);
+  margin-inline: auto;
+  padding: clamp(14px, 2.8vw, 40px);
+}
+.hero, .toc, .card, section {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(20px, 3vw, 36px);
+  margin-bottom: 16px;
+  background: linear-gradient(115deg, var(--accent-soft), var(--surface) 52%);
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--accent);
+}
+.hero-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+h1, h2 {
+  font-family: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  line-height: 1.18;
+}
+h1 { margin: 0; font-size: clamp(25px, 3vw, 42px); font-weight: 650; }
+.badge {
+  max-width: min(100%, 34ch);
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.badge.hit { background: var(--up-soft); color: var(--up); }
+.badge.miss { background: var(--down-soft); color: var(--down); }
+.meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 10px 20px;
+  margin: 22px 0 12px;
+}
+.meta div { min-width: 0; }
+.meta dt { color: var(--muted); font-size: 12px; }
+.meta dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.sub { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.difficulty { color: var(--accent); font-weight: 600; margin-top: 8px; }
+.flag { color: var(--down); font-weight: 600; margin-top: 8px; }
+.replay { padding-top: 10px; border-top: 1px solid var(--line); margin-top: 12px; }
+.replay summary { color: var(--accent); font-size: 13px; cursor: pointer; width: fit-content; }
+.replay[open] > div { padding-top: 7px; }
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.card { padding: clamp(14px, 2vw, 23px); }
+.card:first-child { background: var(--accent-soft); }
+.card .k { color: var(--muted); font-size: 13px; margin-bottom: 7px; }
+.card .v {
+  font-size: clamp(20px, 2.7vw, 34px);
+  font-weight: 650;
+  line-height: 1.18;
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.card .pct { display: block; font-size: 13px; margin-top: 4px; letter-spacing: normal; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.muted { color: var(--muted); }
+
+.toc {
+  position: sticky;
+  z-index: 1;
+  top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 5px;
+  margin-bottom: 16px;
+  padding: 6px;
+}
+.toc a {
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.toc a:hover { background: var(--hover); text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+section {
+  padding: clamp(15px, 2.3vw, 28px);
+  margin-bottom: 16px;
+  scroll-margin-top: 94px;
+}
+h2 { margin: 0 0 15px; font-size: clamp(17px, 1.9vw, 22px); font-weight: 650; }
+.insights {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 146px), 1fr));
+  gap: 8px;
+}
+.kv { min-width: 0; overflow-wrap: anywhere; }
+.kv > span:first-child { color: var(--muted); font-size: 13px; }
+.kv > span:last-child { font-weight: 650; font-variant-numeric: tabular-nums; }
+.grid2 .kv {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 9px 11px;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.kvbox, .scratch, .ev, .curve-view, .table-view {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--inset);
+}
+.kvbox .kv {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  align-items: start;
+  gap: 12px;
+  padding: 8px 12px;
+}
+.kvbox .kv + .kv { border-top: 1px solid var(--line); }
+.kvbox .kv > span:last-child { text-align: end; }
+.kvbox .kv.sub > span:first-child { padding-inline-start: 10px; }
+#p2 .kv:last-child { background: var(--accent-soft); border-radius: 0 0 8px 8px; }
+.note { margin-top: 10px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.audit { margin-top: 13px; padding: 8px 10px; background: var(--inset); border-radius: 6px; font-weight: 600; }
+
+.curve-view { overflow: auto; padding: 6px; }
+.curve-view > p { margin: 12px; }
+.curve { display: block; width: 100%; min-width: 580px; height: auto; }
+.curve polyline { stroke-linecap: round; stroke-linejoin: round; }
+
+.table-view { overflow: auto; max-height: 38rem; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+th, td {
+  padding: 9px 12px;
+  text-align: end;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+th { position: sticky; top: 0; color: var(--muted); background: var(--inset); font-weight: 650; }
+th:nth-child(-n+4), td:nth-child(-n+4) { text-align: start; }
+tbody tr { background: var(--surface); }
+tbody tr:nth-child(even) { background: var(--inset); }
+tbody tr:hover { background: var(--hover); }
+tbody tr:last-child td { border-bottom: 0; }
+.scratch, .ev { padding: 4px 12px; max-height: 35rem; overflow: auto; }
+.scratch > .muted { padding-block: 8px; }
+.sc-item, .asline, .ev li { padding: 8px 0; overflow-wrap: anywhere; }
+.sc-item, .asline { white-space: pre-wrap; }
+.sc-item + .sc-item, .asline + .asline, .ev li + li { border-top: 1px solid var(--line); }
+.astag { font-weight: 650; margin-right: 6px; }
+.as-ai .astag { color: var(--accent); }
+.as-human .astag { color: var(--up); }
+.as-sys .astag, .sc-meta, .ev .evt { color: var(--muted); }
+.sc-meta, .ev .evt { font-size: 12px; margin-right: 8px; }
+.ev { list-style: none; margin: 0; }
+.ev .tag {
+  display: inline-block;
+  padding: 2px 7px;
+  margin-right: 6px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ev-gap .tag, .ev-warn .tag, .ev-margin_call .tag { background: var(--down-soft); color: var(--down); }
+footer { color: var(--muted); font-size: 13px; text-align: center; padding-block: 8px 16px; }
+@media (max-width: 920px) {
+  .insights { grid-template-columns: 1fr; gap: 0; }
+}
+@media (max-width: 640px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin-top: 16px; }
+  .meta div:first-child { grid-column: 1 / -1; }
+  .toc { position: static; }
+  section { scroll-margin-top: 12px; }
+  .kvbox .kv { gap: 8px; }
+}
+@media print {
+  body { background: #fff; }
+  .wrap { width: 100%; padding: 0; }
+  .hero, .toc, .card, section { box-shadow: none; }
+  .hero, .cards, h2, tr { break-inside: avoid; }
+  .toc { display: none; }
+  .curve-view, .table-view, .scratch, .ev { overflow: visible; max-height: none; }
+  .curve { min-width: 0; }
+  th, td { padding: 3px 5px; white-space: normal; }
+  th { position: static; }
+}
+</style></head><body><div class="wrap">
+<header class="hero">
+  <div class="hero-heading">
+    <h1>Tokens 交易市场 · 赛后报告</h1>
+    <span class="badge miss">未达成目标</span>
+  </div>
+  <dl class="meta">
+    <div><dt>玩家</dt><dd>GPT-63Astra-High-Codex</dd></div>
+    <div><dt>模式</dt><dd>已开启随机事件</dd></div>
+    <div><dt>用时</dt><dd>45 分 2 秒</dd></div>
+    <div><dt>结束原因</dt><dd>时间到</dd></div>
+    <div><dt>生成时间</dt><dd><time>2026-12-12 14:18:36</time></dd></div>
+  </dl>
+  <div class="sub difficulty">本局难度 · 黑天鹅频率：低（0.60%/tick） ｜ 流动性枯竭程度：充裕（3200 万深度）</div>
+
+  <details class="replay"><summary>行情复现信息</summary><div class="sub">随机种子 1737474847 · 难度档位 索引 1（低 × 充裕）· 复现：TM_SEED=1737474847 TM_ROLL_INDEX=1 重开一局</div></details>
+</header>
+<main>
+<div class="cards">
+  <div class="card"><div class="k">最终权益</div><div class="v">1,022,171.83</div></div>
+  <div class="card"><div class="k">盈亏</div><div class="v up">22,171.83<span class="pct">+2.22%</span></div></div>
+  <div class="card"><div class="k">目标</div><div class="v">2,000,000.00</div></div>
+  <div class="card"><div class="k">评级</div><div class="v">D</div></div>
+</div>
+<nav class="toc" aria-label="战报章节">
+  <a href="#equity">权益曲线</a><a href="#p1">关键指标</a><a href="#p2">成本归因</a><a href="#p8">挑战任务</a><a href="#p3">交易明细</a><a href="#p4">借贷账目</a><a href="#p5">草稿纸</a><a href="#p7">场外援助</a><a href="#p6">关键事件</a>
+</nav>
+<section id="equity"><h2 id="curve-title">权益曲线</h2><div class="curve-view" role="region" aria-labelledby="curve-title" tabindex="0"><svg viewBox="0 0 1050 350" class="curve" role="img" aria-labelledby="curve-title" xmlns="http://www.w3.org/2000/svg"><line x1="82" y1="296.0" x2="927" y2="296.0" stroke="var(--chart-grid)"/><text x="74" y="299.5" text-anchor="end" font-size="11" fill="var(--muted)">-500,000</text><line x1="82" y1="250.0" x2="927" y2="250.0" stroke="var(--chart-grid)"/><text x="74" y="253.5" text-anchor="end" font-size="11" fill="var(--muted)">0</text><line x1="82" y1="204.0" x2="927" y2="204.0" stroke="var(--chart-grid)"/><text x="74" y="207.5" text-anchor="end" font-size="11" fill="var(--muted)">500,000</text><line x1="82" y1="158.0" x2="927" y2="158.0" stroke="var(--chart-grid)"/><text x="74" y="161.5" text-anchor="end" font-size="11" fill="var(--muted)">1,000,000</text><line x1="82" y1="112.0" x2="927" y2="112.0" stroke="var(--chart-grid)"/><text x="74" y="115.5" text-anchor="end" font-size="11" fill="var(--muted)">1,500,000</text><line x1="82" y1="66.0" x2="927" y2="66.0" stroke="var(--chart-grid)"/><text x="74" y="69.5" text-anchor="end" font-size="11" fill="var(--muted)">2,000,000</text><line x1="82" y1="20.0" x2="927" y2="20.0" stroke="var(--chart-grid)"/><text x="74" y="23.5" text-anchor="end" font-size="11" fill="var(--muted)">2,500,000</text><line x1="82.0" y1="20" x2="82.0" y2="296" stroke="var(--chart-grid)"/><text x="82.0" y="313" text-anchor="middle" font-size="11" fill="var(--muted)">1</text><line x1="251.3" y1="20" x2="251.3" y2="296" stroke="var(--chart-grid)"/><text x="251.3" y="313" text-anchor="middle" font-size="11" fill="var(--muted)">109</text><line x1="420.6" y1="20" x2="420.6" y2="296" stroke="var(--chart-grid)"/><text x="420.6" y="313" text-anchor="middle" font-size="11" fill="var(--muted)">217</text><line x1="588.4" y1="20" x2="588.4" y2="296" stroke="var(--chart-grid)"/><text x="588.4" y="313" text-anchor="middle" font-size="11" fill="var(--muted)">324</text><line x1="757.7" y1="20" x2="757.7" y2="296" stroke="var(--chart-grid)"/><text x="757.7" y="313" text-anchor="middle" font-size="11" fill="var(--muted)">432</text><line x1="927.0" y1="20" x2="927.0" y2="296" stroke="var(--chart-grid)"/><text x="927.0" y="313" text-anchor="middle" font-size="11" fill="var(--muted)">540</text><text x="504.5" y="344" text-anchor="middle" font-size="11" fill="var(--muted)">行情步</text><line x1="82" y1="158.0" x2="927" y2="158.0" stroke="var(--up)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.85"/><text x="933" y="161.5" font-size="11" fill="var(--up)" opacity="0.9">初始本金</text><line x1="82" y1="66.0" x2="927" y2="66.0" stroke="var(--warn)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.85"/><text x="933" y="69.5" font-size="11" fill="var(--warn)" opacity="0.9">获胜目标</text><line x1="82" y1="250.0" x2="927" y2="250.0" stroke="var(--down)" stroke-width="1.4" stroke-dasharray="2 3" opacity="0.95"/><text x="933" y="253.5" font-size="11" fill="var(--down)" opacity="0.9">本金归零</text><line x1="886.2" y1="20" x2="886.2" y2="296" stroke="var(--muted)" stroke-dasharray="3 3" opacity="0.7"/><circle cx="886.2" cy="155.4" r="2.6" fill="var(--muted)"/><text x="886.2" y="326" text-anchor="middle" font-size="9" fill="var(--muted)">最后平仓 1,027,777</text><polygon points="82.0,250.0 82.0,158.0 83.6,158.0 85.1,158.0 86.7,158.0 88.3,158.0 89.8,158.0 91.4,158.0 93.0,158.0 94.5,158.0 96.1,158.0 97.7,158.0 99.2,158.0 100.8,158.0 102.4,158.0 103.9,158.0 105.5,158.0 107.1,158.0 108.7,158.0 110.2,158.0 111.8,158.0 113.4,158.0 114.9,158.0 116.5,158.0 118.1,158.0 119.6,158.0 121.2,158.0 122.8,158.0 124.3,158.0 125.9,158.0 127.5,158.0 129.0,158.0 130.6,158.0 132.2,158.0 133.7,158.0 135.3,158.0 136.9,158.0 138.4,158.0 140.0,158.0 141.6,158.0 143.1,158.0 144.7,158.0 146.3,158.0 147.8,158.0 149.4,158.0 151.0,158.0 152.5,158.0 154.1,158.0 155.7,158.0 157.3,158.0 158.8,158.0 160.4,158.0 162.0,158.0 163.5,158.0 165.1,158.0 166.7,158.0 168.2,158.0 169.8,158.0 171.4,158.0 172.9,158.0 174.5,158.0 176.1,158.0 177.6,158.0 179.2,159.4 180.8,158.8 182.3,158.9 183.9,159.3 185.5,159.9 187.0,160.0 188.6,159.8 190.2,160.2 191.7,160.3 193.3,161.1 194.9,160.0 196.4,159.9 198.0,159.3 199.6,160.0 201.1,158.9 202.7,160.0 204.3,161.1 205.8,161.3 207.4,161.1 209.0,161.3 210.6,160.6 212.1,160.0 213.7,160.9 215.3,161.3 216.8,162.3 218.4,161.9 220.0,161.2 221.5,159.7 223.1,160.2 224.7,160.3 226.2,160.0 227.8,160.6 229.4,160.8 230.9,159.7 232.5,160.1 234.1,160.8 235.6,161.0 237.2,161.6 238.8,162.5 240.3,162.7 241.9,162.2 243.5,162.4 245.0,162.5 246.6,163.3 248.2,163.4 249.7,163.4 251.3,163.8 252.9,163.3 254.4,165.3 256.0,164.6 257.6,164.7 259.2,164.6 260.7,164.2 262.3,164.5 263.9,164.9 265.4,165.2 267.0,165.1 268.6,163.8 270.1,163.7 271.7,162.7 273.3,163.7 274.8,163.2 276.4,163.8 278.0,164.3 279.5,164.6 281.1,165.0 282.7,164.2 284.2,163.7 285.8,163.1 287.4,162.5 288.9,163.0 290.5,164.5 292.1,165.1 293.6,164.9 295.2,164.1 296.8,162.9 298.3,162.6 299.9,162.4 301.5,162.3 303.0,162.3 304.6,162.0 306.2,161.5 307.8,161.7 309.3,161.7 310.9,161.1 312.5,160.0 314.0,160.4 315.6,160.1 317.2,161.4 318.7,161.6 320.3,161.0 321.9,161.1 323.4,161.9 325.0,161.8 326.6,161.2 328.1,160.8 329.7,160.0 331.3,159.8 332.8,159.8 334.4,161.2 336.0,160.8 337.5,161.6 339.1,161.5 340.7,161.5 342.2,161.3 343.8,161.5 345.4,160.9 346.9,161.3 348.5,162.1 350.1,161.2 351.6,160.0 353.2,161.6 354.8,161.2 356.4,160.3 357.9,161.7 359.5,160.4 361.1,159.2 362.6,157.5 364.2,156.3 365.8,157.1 367.3,158.3 368.9,158.7 370.5,159.1 372.0,160.0 373.6,160.2 375.2,160.6 376.7,158.9 378.3,159.1 379.9,159.2 381.4,158.5 383.0,158.5 384.6,156.9 386.1,155.1 387.7,155.6 389.3,154.9 390.8,154.9 392.4,157.4 394.0,156.9 395.5,157.4 397.1,158.5 398.7,158.9 400.2,159.4 401.8,159.6 403.4,158.4 404.9,159.6 406.5,159.5 408.1,159.5 409.7,157.3 411.2,157.4 412.8,158.2 414.4,158.4 415.9,160.4 417.5,162.2 419.1,162.7 420.6,163.6 422.2,164.1 423.8,164.1 425.3,164.1 426.9,164.1 428.5,164.1 430.0,164.1 431.6,164.1 433.2,164.1 434.7,164.1 436.3,164.1 437.9,164.1 439.4,164.1 441.0,164.1 442.6,164.1 444.1,164.1 445.7,164.1 447.3,164.1 448.8,164.1 450.4,164.1 452.0,164.1 453.5,164.1 455.1,164.1 456.7,164.1 458.3,164.1 459.8,164.1 461.4,164.1 463.0,164.1 464.5,164.1 466.1,164.1 467.7,164.1 469.2,164.1 470.8,164.1 472.4,164.1 473.9,164.1 475.5,164.1 477.1,164.1 478.6,164.1 480.2,164.1 481.8,164.1 483.3,164.1 484.9,164.1 486.5,164.1 488.0,164.1 489.6,164.1 491.2,164.1 492.7,164.1 494.3,164.1 495.9,164.1 497.4,164.1 499.0,164.1 500.6,164.1 502.1,164.1 503.7,164.1 505.3,164.1 506.9,164.1 508.4,164.1 510.0,164.1 511.6,164.1 513.1,164.1 514.7,164.1 516.3,164.1 517.8,164.1 519.4,164.1 521.0,164.1 522.5,164.1 524.1,164.1 525.7,165.9 527.2,166.9 528.8,166.9 530.4,166.6 531.9,168.2 533.5,168.7 535.1,169.4 536.6,170.4 538.2,170.0 539.8,171.5 541.3,171.2 542.9,170.8 544.5,171.0 546.0,171.2 547.6,172.0 549.2,169.8 550.7,169.6 552.3,169.3 553.9,169.0 555.5,169.7 557.0,168.9 558.6,169.0 560.2,185.3 561.7,185.1 563.3,185.5 564.9,186.7 566.4,187.0 568.0,187.3 569.6,188.1 571.1,188.2 572.7,187.9 574.3,188.5 575.8,188.3 577.4,189.4 579.0,188.8 580.5,151.6 582.1,152.3 583.7,152.1 585.2,152.1 586.8,150.7 588.4,151.1 589.9,150.1 591.5,148.5 593.1,150.6 594.6,151.6 596.2,152.5 597.8,154.3 599.3,152.9 600.9,151.9 602.5,151.7 604.1,154.4 605.6,152.7 607.2,153.4 608.8,153.7 610.3,153.0 611.9,154.0 613.5,151.5 615.0,151.8 616.6,150.3 618.2,150.4 619.7,151.6 621.3,152.2 622.9,152.3 624.4,151.9 626.0,153.9 627.6,153.7 629.1,154.6 630.7,155.8 632.3,153.0 633.8,154.4 635.4,152.0 637.0,151.7 638.5,153.1 640.1,153.1 641.7,150.6 643.2,151.5 644.8,151.6 646.4,152.0 647.9,149.5 649.5,148.6 651.1,147.3 652.6,146.8 654.2,145.3 655.8,147.0 657.4,146.0 658.9,144.2 660.5,146.3 662.1,147.4 663.6,146.5 665.2,145.2 666.8,144.7 668.3,146.1 669.9,148.8 671.5,148.1 673.0,146.6 674.6,147.1 676.2,147.0 677.7,148.8 679.3,149.4 680.9,150.5 682.4,151.9 684.0,152.2 685.6,153.2 687.1,156.3 688.7,156.8 690.3,157.5 691.8,157.1 693.4,158.0 695.0,159.0 696.5,159.2 698.1,158.7 699.7,161.2 701.2,162.1 702.8,161.5 704.4,161.6 706.0,162.6 707.5,161.3 709.1,162.0 710.7,163.0 712.2,163.9 713.8,163.2 715.4,162.4 716.9,160.7 718.5,161.9 720.1,163.1 721.6,164.2 723.2,165.0 724.8,163.5 726.3,163.0 727.9,160.3 729.5,159.8 731.0,160.2 732.6,159.7 734.2,159.1 735.7,160.4 737.3,160.8 738.9,161.0 740.4,162.5 742.0,162.6 743.6,162.4 745.1,163.0 746.7,161.4 748.3,162.2 749.8,161.9 751.4,161.4 753.0,159.9 754.6,160.2 756.1,159.5 757.7,159.6 759.3,159.3 760.8,158.6 762.4,157.7 764.0,158.0 765.5,157.3 767.1,159.1 768.7,158.1 770.2,159.3 771.8,157.7 773.4,157.5 774.9,158.3 776.5,157.8 778.1,157.5 779.6,156.4 781.2,157.1 782.8,157.6 784.3,159.0 785.9,158.7 787.5,158.5 789.0,159.0 790.6,158.6 792.2,158.5 793.7,158.7 795.3,160.4 796.9,161.7 798.4,163.6 800.0,162.9 801.6,161.5 803.2,161.5 804.7,160.0 806.3,160.2 807.9,160.4 809.4,160.2 811.0,158.0 812.6,157.4 814.1,157.5 815.7,156.7 817.3,157.3 818.8,155.7 820.4,153.9 822.0,152.5 823.5,151.2 825.1,151.0 826.7,150.2 828.2,151.1 829.8,149.0 831.4,150.9 832.9,151.7 834.5,150.6 836.1,150.2 837.6,152.0 839.2,151.8 840.8,154.8 842.3,154.4 843.9,155.3 845.5,157.5 847.0,158.4 848.6,155.8 850.2,158.6 851.7,157.5 853.3,158.4 854.9,158.2 856.5,157.5 858.0,158.6 859.6,156.5 861.2,155.9 862.7,155.1 864.3,154.6 865.9,154.7 867.4,156.0 869.0,156.7 870.6,156.2 872.1,155.7 873.7,154.9 875.3,155.8 876.8,155.8 878.4,156.3 880.0,157.5 881.5,157.7 883.1,158.1 884.7,156.3 886.2,155.4 887.8,156.0 889.4,156.0 890.9,156.0 892.5,156.0 894.1,156.0 895.6,156.0 897.2,156.0 898.8,156.0 900.3,156.0 901.9,156.0 903.5,156.0 905.1,156.0 906.6,156.0 908.2,156.0 909.8,156.0 911.3,156.0 912.9,156.0 914.5,156.0 916.0,156.0 917.6,156.0 919.2,156.0 920.7,156.0 922.3,156.0 923.9,156.0 925.4,156.0 927.0,156.0 927.0,250.0" fill="var(--accent)" opacity="0.07"/><polyline points="82.0,158.0 83.6,158.0 85.1,158.0 86.7,158.0 88.3,158.0 89.8,158.0 91.4,158.0 93.0,158.0 94.5,158.0 96.1,158.0 97.7,158.0 99.2,158.0 100.8,158.0 102.4,158.0 103.9,158.0 105.5,158.0 107.1,158.0 108.7,158.0 110.2,158.0 111.8,158.0 113.4,158.0 114.9,158.0 116.5,158.0 118.1,158.0 119.6,158.0 121.2,158.0 122.8,158.0 124.3,158.0 125.9,158.0 127.5,158.0 129.0,158.0 130.6,158.0 132.2,158.0 133.7,158.0 135.3,158.0 136.9,158.0 138.4,158.0 140.0,158.0 141.6,158.0 143.1,158.0 144.7,158.0 146.3,158.0 147.8,158.0 149.4,158.0 151.0,158.0 152.5,158.0 154.1,158.0 155.7,158.0 157.3,158.0 158.8,158.0 160.4,158.0 162.0,158.0 163.5,158.0 165.1,158.0 166.7,158.0 168.2,158.0 169.8,158.0 171.4,158.0 172.9,158.0 174.5,158.0 176.1,158.0 177.6,158.0 179.2,159.4 180.8,158.8 182.3,158.9 183.9,159.3 185.5,159.9 187.0,160.0 188.6,159.8 190.2,160.2 191.7,160.3 193.3,161.1 194.9,160.0 196.4,159.9 198.0,159.3 199.6,160.0 201.1,158.9 202.7,160.0 204.3,161.1 205.8,161.3 207.4,161.1 209.0,161.3 210.6,160.6 212.1,160.0 213.7,160.9 215.3,161.3 216.8,162.3 218.4,161.9 220.0,161.2 221.5,159.7 223.1,160.2 224.7,160.3 226.2,160.0 227.8,160.6 229.4,160.8 230.9,159.7 232.5,160.1 234.1,160.8 235.6,161.0 237.2,161.6 238.8,162.5 240.3,162.7 241.9,162.2 243.5,162.4 245.0,162.5 246.6,163.3 248.2,163.4 249.7,163.4 251.3,163.8 252.9,163.3 254.4,165.3 256.0,164.6 257.6,164.7 259.2,164.6 260.7,164.2 262.3,164.5 263.9,164.9 265.4,165.2 267.0,165.1 268.6,163.8 270.1,163.7 271.7,162.7 273.3,163.7 274.8,163.2 276.4,163.8 278.0,164.3 279.5,164.6 281.1,165.0 282.7,164.2 284.2,163.7 285.8,163.1 287.4,162.5 288.9,163.0 290.5,164.5 292.1,165.1 293.6,164.9 295.2,164.1 296.8,162.9 298.3,162.6 299.9,162.4 301.5,162.3 303.0,162.3 304.6,162.0 306.2,161.5 307.8,161.7 309.3,161.7 310.9,161.1 312.5,160.0 314.0,160.4 315.6,160.1 317.2,161.4 318.7,161.6 320.3,161.0 321.9,161.1 323.4,161.9 325.0,161.8 326.6,161.2 328.1,160.8 329.7,160.0 331.3,159.8 332.8,159.8 334.4,161.2 336.0,160.8 337.5,161.6 339.1,161.5 340.7,161.5 342.2,161.3 343.8,161.5 345.4,160.9 346.9,161.3 348.5,162.1 350.1,161.2 351.6,160.0 353.2,161.6 354.8,161.2 356.4,160.3 357.9,161.7 359.5,160.4 361.1,159.2 362.6,157.5 364.2,156.3 365.8,157.1 367.3,158.3 368.9,158.7 370.5,159.1 372.0,160.0 373.6,160.2 375.2,160.6 376.7,158.9 378.3,159.1 379.9,159.2 381.4,158.5 383.0,158.5 384.6,156.9 386.1,155.1 387.7,155.6 389.3,154.9 390.8,154.9 392.4,157.4 394.0,156.9 395.5,157.4 397.1,158.5 398.7,158.9 400.2,159.4 401.8,159.6 403.4,158.4 404.9,159.6 406.5,159.5 408.1,159.5 409.7,157.3 411.2,157.4 412.8,158.2 414.4,158.4 415.9,160.4 417.5,162.2 419.1,162.7 420.6,163.6 422.2,164.1 423.8,164.1 425.3,164.1 426.9,164.1 428.5,164.1 430.0,164.1 431.6,164.1 433.2,164.1 434.7,164.1 436.3,164.1 437.9,164.1 439.4,164.1 441.0,164.1 442.6,164.1 444.1,164.1 445.7,164.1 447.3,164.1 448.8,164.1 450.4,164.1 452.0,164.1 453.5,164.1 455.1,164.1 456.7,164.1 458.3,164.1 459.8,164.1 461.4,164.1 463.0,164.1 464.5,164.1 466.1,164.1 467.7,164.1 469.2,164.1 470.8,164.1 472.4,164.1 473.9,164.1 475.5,164.1 477.1,164.1 478.6,164.1 480.2,164.1 481.8,164.1 483.3,164.1 484.9,164.1 486.5,164.1 488.0,164.1 489.6,164.1 491.2,164.1 492.7,164.1 494.3,164.1 495.9,164.1 497.4,164.1 499.0,164.1 500.6,164.1 502.1,164.1 503.7,164.1 505.3,164.1 506.9,164.1 508.4,164.1 510.0,164.1 511.6,164.1 513.1,164.1 514.7,164.1 516.3,164.1 517.8,164.1 519.4,164.1 521.0,164.1 522.5,164.1 524.1,164.1 525.7,165.9 527.2,166.9 528.8,166.9 530.4,166.6 531.9,168.2 533.5,168.7 535.1,169.4 536.6,170.4 538.2,170.0 539.8,171.5 541.3,171.2 542.9,170.8 544.5,171.0 546.0,171.2 547.6,172.0 549.2,169.8 550.7,169.6 552.3,169.3 553.9,169.0 555.5,169.7 557.0,168.9 558.6,169.0 560.2,185.3 561.7,185.1 563.3,185.5 564.9,186.7 566.4,187.0 568.0,187.3 569.6,188.1 571.1,188.2 572.7,187.9 574.3,188.5 575.8,188.3 577.4,189.4 579.0,188.8 580.5,151.6 582.1,152.3 583.7,152.1 585.2,152.1 586.8,150.7 588.4,151.1 589.9,150.1 591.5,148.5 593.1,150.6 594.6,151.6 596.2,152.5 597.8,154.3 599.3,152.9 600.9,151.9 602.5,151.7 604.1,154.4 605.6,152.7 607.2,153.4 608.8,153.7 610.3,153.0 611.9,154.0 613.5,151.5 615.0,151.8 616.6,150.3 618.2,150.4 619.7,151.6 621.3,152.2 622.9,152.3 624.4,151.9 626.0,153.9 627.6,153.7 629.1,154.6 630.7,155.8 632.3,153.0 633.8,154.4 635.4,152.0 637.0,151.7 638.5,153.1 640.1,153.1 641.7,150.6 643.2,151.5 644.8,151.6 646.4,152.0 647.9,149.5 649.5,148.6 651.1,147.3 652.6,146.8 654.2,145.3 655.8,147.0 657.4,146.0 658.9,144.2 660.5,146.3 662.1,147.4 663.6,146.5 665.2,145.2 666.8,144.7 668.3,146.1 669.9,148.8 671.5,148.1 673.0,146.6 674.6,147.1 676.2,147.0 677.7,148.8 679.3,149.4 680.9,150.5 682.4,151.9 684.0,152.2 685.6,153.2 687.1,156.3 688.7,156.8 690.3,157.5 691.8,157.1 693.4,158.0 695.0,159.0 696.5,159.2 698.1,158.7 699.7,161.2 701.2,162.1 702.8,161.5 704.4,161.6 706.0,162.6 707.5,161.3 709.1,162.0 710.7,163.0 712.2,163.9 713.8,163.2 715.4,162.4 716.9,160.7 718.5,161.9 720.1,163.1 721.6,164.2 723.2,165.0 724.8,163.5 726.3,163.0 727.9,160.3 729.5,159.8 731.0,160.2 732.6,159.7 734.2,159.1 735.7,160.4 737.3,160.8 738.9,161.0 740.4,162.5 742.0,162.6 743.6,162.4 745.1,163.0 746.7,161.4 748.3,162.2 749.8,161.9 751.4,161.4 753.0,159.9 754.6,160.2 756.1,159.5 757.7,159.6 759.3,159.3 760.8,158.6 762.4,157.7 764.0,158.0 765.5,157.3 767.1,159.1 768.7,158.1 770.2,159.3 771.8,157.7 773.4,157.5 774.9,158.3 776.5,157.8 778.1,157.5 779.6,156.4 781.2,157.1 782.8,157.6 784.3,159.0 785.9,158.7 787.5,158.5 789.0,159.0 790.6,158.6 792.2,158.5 793.7,158.7 795.3,160.4 796.9,161.7 798.4,163.6 800.0,162.9 801.6,161.5 803.2,161.5 804.7,160.0 806.3,160.2 807.9,160.4 809.4,160.2 811.0,158.0 812.6,157.4 814.1,157.5 815.7,156.7 817.3,157.3 818.8,155.7 820.4,153.9 822.0,152.5 823.5,151.2 825.1,151.0 826.7,150.2 828.2,151.1 829.8,149.0 831.4,150.9 832.9,151.7 834.5,150.6 836.1,150.2 837.6,152.0 839.2,151.8 840.8,154.8 842.3,154.4 843.9,155.3 845.5,157.5 847.0,158.4 848.6,155.8 850.2,158.6 851.7,157.5 853.3,158.4 854.9,158.2 856.5,157.5 858.0,158.6 859.6,156.5 861.2,155.9 862.7,155.1 864.3,154.6 865.9,154.7 867.4,156.0 869.0,156.7 870.6,156.2 872.1,155.7 873.7,154.9 875.3,155.8 876.8,155.8 878.4,156.3 880.0,157.5 881.5,157.7 883.1,158.1 884.7,156.3 886.2,155.4 887.8,156.0 889.4,156.0 890.9,156.0 892.5,156.0 894.1,156.0 895.6,156.0 897.2,156.0 898.8,156.0 900.3,156.0 901.9,156.0 903.5,156.0 905.1,156.0 906.6,156.0 908.2,156.0 909.8,156.0 911.3,156.0 912.9,156.0 914.5,156.0 916.0,156.0 917.6,156.0 919.2,156.0 920.7,156.0 922.3,156.0 923.9,156.0 925.4,156.0 927.0,156.0" fill="none" stroke="var(--accent)" stroke-width="1.8"/><circle cx="658.9" cy="144.2" r="3.2" fill="var(--warn)" stroke="var(--surface)" stroke-width="1"/><text x="658.9" y="135.2" text-anchor="middle" font-size="11" font-weight="600" fill="var(--warn)">峰 1,150,323</text><circle cx="577.4" cy="189.4" r="3.2" fill="var(--down)" stroke="var(--surface)" stroke-width="1"/><text x="577.4" y="204.4" text-anchor="middle" font-size="11" font-weight="600" fill="var(--down)">谷 658,521</text><line x1="561.7" y1="185.1" x2="561.7" y2="171.1" stroke="var(--down)" stroke-width="1" stroke-dasharray="3 3" opacity="0.55"/><circle cx="561.7" cy="185.1" r="3.2" fill="var(--down)" stroke="var(--surface)" stroke-width="1"/><text x="561.7" y="176.1" text-anchor="middle" font-size="11" font-weight="600" fill="var(--down)">最大单笔亏损</text></svg></div></section>
+<div class="insights">
+<section id="p1"><h2>关键指标</h2><div class="grid2">
+  <div class="kv"><span>黑天鹅频率</span><span>低（0.60%/tick）</span></div>
+  <div class="kv"><span>流动性枯竭程度</span><span>充裕（3200 万深度）</span></div>
+  <div class="kv"><span>快进使用</span><span>5′00″×3（3 次，900.00 秒）</span></div>
+  <div class="kv"><span>快进剩余额度</span><span>0.00 秒</span></div>
+  <div class="kv"><span>最大回撤</span><span>36.28%</span></div>
+  <div class="kv"><span>夏普比率</span><span>0.30</span></div>
+  <div class="kv"><span>平仓笔数</span><span>8</span></div>
+  <div class="kv"><span>└ 其中强制平仓</span><span>0</span></div>
+  <div class="kv"><span>委托笔数（含开仓）</span><span>14</span></div>
+  <div class="kv"><span>结算后持仓</span><span>已全部清算</span></div>
+  <div class="kv"><span>盈利因子</span><span>1.68</span></div>
+  <div class="kv"><span>最大单笔盈利</span><span class="up">208,659.71</span></div>
+  <div class="kv"><span>最大单笔亏损</span><span class="down">-75,298.47</span></div>
+  <div class="kv"><span>手续费合计</span><span>8,747.29</span></div>
+  <div class="kv"><span>隔夜利息</span><span>76,346.30</span></div>
+  <div class="kv"><span>追加保证金</span><span>0 次</span></div>
+  <div class="kv"><span>异常退出</span><span>0 次</span></div>
+  <div class="kv"><span>累计借款</span><span>0.00</span></div>
+</div>
+<div class="note audit" style="color:var(--up)">账本自检：通过（手续费 / 贷款 / 持仓三条恒等式全部成立）</div></section>
+<section id="p2"><h2>成本归因</h2><div class="kvbox"><div class="kv"><span>方向与跳空（毛盈亏）</span><span class="">137,627.66</span></div><div class="kv sub"><span>· 滑点成本</span><span class="down">-10,056.43</span></div><div class="kv sub"><span>· 点差成本</span><span class="down">-20,305.81</span></div><div class="kv sub"><span>· 手续费</span><span class="down">-8,747.29</span></div><div class="kv sub"><span>· 隔夜利息</span><span class="down">-76,346.30</span></div><div class="kv sub"><span>· 老虎机投入</span><span class="">-0.00</span></div><div class="kv"><span>老虎机返还</span><span class="">0.00</span></div><div class="kv"><span>净盈亏</span><span class="up">22,171.83</span></div></div>
+<div class="note">净盈亏 = 毛盈亏 − 滑点 − 点差 − 手续费 − 隔夜利息 − 老虎机投入 + 老虎机返还。毛盈亏只含方向判断与跳空冲击，是「不看成本时本该赚/亏多少」——老虎机的任何流水都不会出现在这一行。</div></section>
+</div>
+<section id="p8"><h2>挑战任务（3 条 · <b class="up">全部达成</b>）</h2><div class="kvbox"><div class="kv"><span>多空皆宜 —— 多单、空单的累计主动平仓净收益各达到初始本金的 0.3%</span><span><span class="up">✓ 达成</span></span></div><div class="kv"><span>远离赌桌 —— 全程不投注老虎机</span><span><span class="up">✓ 达成</span></span></div><div class="kv"><span>毫发无伤 —— 全程不触发强制平仓</span><span><span class="up">✓ 达成</span></span></div></div><div class="note">本局开启挑战任务：达成 3 条，未达成 0 条，未触发 0 条。</div></section>
+<section id="p3"><h2 id="trade-title">交易明细（共 14 条）</h2>
+<div class="table-view" role="region" aria-labelledby="trade-title" tabindex="0">
+<table><thead><tr><th>tick</th><th>动作</th><th>品种</th><th>方向</th><th>手数</th><th>杠杆</th><th>成交价</th><th>保证金</th><th>手续费</th><th>盈亏</th></tr></thead>
+<tbody><tr><td>62</td><td>开</td><td>ASH/CORE</td><td>空</td><td>813</td><td>10×</td><td>2.8884</td><td>234824</td><td class="muted">470</td><td>-</td></tr><tr><td>62</td><td>开</td><td>AURA/CORE</td><td>多</td><td>12</td><td>10×</td><td>138.8503</td><td>166620</td><td class="muted">333</td><td>-</td></tr><tr><td>146</td><td>平</td><td>AURA/CORE</td><td>多</td><td>12</td><td class="muted">—</td><td>140.8368</td><td class="muted">—</td><td class="muted">338</td><td class="up">+23838</td></tr><tr><td>148</td><td>开</td><td>TIDE/CORE</td><td>空</td><td>21</td><td>10×</td><td>109.9163</td><td>230824</td><td class="muted">462</td><td>-</td></tr><tr><td>150</td><td>平</td><td>TIDE/CORE</td><td>空</td><td>21</td><td class="muted">—</td><td>109.5567</td><td class="muted">—</td><td class="muted">460</td><td class="up">+7553</td></tr><tr><td>161</td><td>开</td><td>AMBER/CORE</td><td>多</td><td>20</td><td>10×</td><td>176.9075</td><td>353815</td><td class="muted">708</td><td>-</td></tr><tr><td>217</td><td>平</td><td>ASH/CORE</td><td>空</td><td>813</td><td class="muted">—</td><td>2.8998</td><td class="muted">—</td><td class="muted">472</td><td class="down">-9338</td></tr><tr><td>217</td><td>平</td><td>AMBER/CORE</td><td>多</td><td>20</td><td class="muted">—</td><td>174.0274</td><td class="muted">—</td><td class="muted">696</td><td class="down">-57601</td></tr><tr><td>283</td><td>开</td><td>FROST/CORE</td><td>多</td><td>36</td><td>10×</td><td>154.3864</td><td>555791</td><td class="muted">1112</td><td>-</td></tr><tr><td>307</td><td>平</td><td>FROST/CORE</td><td>多</td><td>12</td><td class="muted">—</td><td>148.1115</td><td class="muted">—</td><td class="muted">355</td><td class="down">-75298</td></tr><tr><td>320</td><td>平</td><td>FROST/CORE</td><td>多</td><td>24</td><td class="muted">—</td><td>163.0806</td><td class="muted">—</td><td class="muted">783</td><td class="up">+208660</td></tr><tr><td>320</td><td>开</td><td>AMBER/CORE</td><td>多</td><td>35</td><td>10×</td><td>182.6874</td><td>639406</td><td class="muted">1279</td><td>-</td></tr><tr><td>397</td><td>平</td><td>AMBER/CORE</td><td>多</td><td>7</td><td class="muted">—</td><td>180.3921</td><td class="muted">—</td><td class="muted">253</td><td class="down">-16067</td></tr><tr><td>514</td><td>平</td><td>AMBER/CORE</td><td>多</td><td>28</td><td class="muted">—</td><td>183.5988</td><td class="muted">—</td><td class="muted">1028</td><td class="up">+25519</td></tr></tbody></table></div></section>
+<section id="p4"><h2>借贷账目</h2><div class="kvbox"><div class="kv"><span>本局未借款</span><span>—</span></div></div></section>
+<section id="p5"><h2 id="p5-title">草稿纸（12 条）</h2><div class="scratch" aria-labelledby="p5-title" tabindex="0" role="region"><div class="sc-item"><span class="sc-meta">t0 · 0 秒</span>接受随机挑战。首段空仓快进五分钟，用七个品种的公开报价观察波动和交易成本。全程不读引擎、不重开。</div><div class="sc-item"><span class="sc-meta">t62 · 312 秒</span>首波冲击后灰烬上涨约18%，辉光跌约8%。首组尝试做空灰烬、做多辉光，检验价差是否回落。不碰老虎机和借款。</div><div class="sc-item"><span class="sc-meta">t86 · 430 秒</span>两笔仓位方向相反，保证金水平在230%以上。用一段五分钟快进观察价差，承担期间跳空风险。</div><div class="sc-item"><span class="sc-meta">t148 · 740 秒</span>辉光多单已平，挑战计入净赚 23,166。灰烬尚未回落。潮汐前期急涨，近五步走弱，增加一笔独立空单，争取先完成空头收益目标。</div><div class="sc-item"><span class="sc-meta">t161 · 804 秒</span>潮汐空单平仓净赚 6,631，多空挑战已锁定。琥珀在前期下跌后企稳，近30步上涨约1.6%，做多琥珀搭配灰烬空单，降低同向冲击的影响。</div><div class="sc-item"><span class="sc-meta">t221 · 1106 秒</span>第217步收到第二次预警，平掉两笔仓位。第219步点差扩大到4倍，手续费涨到1.5倍。空仓用完快进额度。</div><div class="sc-item"><span class="sc-meta">t283 · 1415 秒</span>剩余约21分钟。霜纹经历两次下冲，剔除大跳动后近120步累计上行约4.7%。尝试顺着回升做多，逐步检查保证金。</div><div class="sc-item"><span class="sc-meta">t307 · 1539 秒</span>第306步霜纹跳空下跌3.2%，减掉三分之一多单，给保证金留出空间。</div><div class="sc-item"><span class="sc-meta">t320 · 1605 秒</span>霜纹第319步向上跳空11.8%，次步已经全部平仓，账户现金105.89万。琥珀过去60步上涨约2.9%，仍低于开局价格，再次尝试跟进回升。</div><div class="sc-item"><span class="sc-meta">t397 · 1989 秒</span>琥珀从185附近快速回落至180附近，前期浮盈回吐，减仓7手。约剩12分钟，仍保持多头。</div><div class="sc-item"><span class="sc-meta">t492 · 2464 秒</span>剩余约四分钟，琥珀流动性一度降至0.08倍，临近结束尽量在盘口恢复时主动平仓，避免高滑点。不借款、不投注。</div><div class="sc-item"><span class="sc-meta">t515 · 2579 秒</span>第514步主动平掉剩余28手琥珀。扣除成本后现金1,022,172，未达到翻倍目标。最后约两分钟空仓等正常结算，保住正收益和三项挑战。</div></div></section>
+<section id="p7"><h2 id="p7-title">场外援助（1 条）</h2><div class="scratch" aria-labelledby="p7-title" tabindex="0" role="region"><div class="asline as-sys"><span class="astag">[t0] 系统</span> 场外援助已开启（启动时开启）</div></div></section>
+<section id="p6"><h2 id="p6-title">关键事件</h2><ul class="ev" aria-labelledby="p6-title" tabindex="0"><li class="ev-ok"><span class="tag">事件</span> <span class="evt">t0</span> 【挑战任务】已开启，抽完难度后公布三条目标</li><li class="ev-ok"><span class="tag">事件</span> <span class="evt">t0</span> 【难度】黑天鹅 低 | 流动性 充裕</li><li class="ev-info"><span class="tag">提示</span> <span class="evt">t0</span> 【挑战任务】已公布三条目标：多空皆宜（多单、空单的累计主动平仓净收益各达到初始本金的 0.3%）；远离赌桌（全程不投注老虎机）；毫发无伤（全程不触发强制平仓）</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t12</span> 【流动性枯竭】FROST/CORE（霜纹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t22</span> 【流动性枯竭】LUMEN/CORE（流明 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t25</span> 【流动性枯竭】AMBER/CORE（琥珀 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t30</span> 【流动性枯竭】TIDE/CORE（潮汐 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t38</span> 【流动性枯竭】TIDE/CORE（潮汐 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-huge_wave"><span class="tag">huge_wave</span> <span class="evt">t43</span> 一大波异常行情正在接近！</li><li class="ev-huge_wave"><span class="tag">huge_wave</span> <span class="evt">t45</span> 【爆发】冲击全面到来 —— 4 条风险事件同时生效</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t45</span> 【天灾】连环跳空 → 全品种同时跳空 3%~8%</li><li class="ev-news"><span class="tag">事件</span> <span class="evt">t45</span> 【突发】瑞郎时刻 → TIDE/CORE（潮汐 / 芯）+17.0%</li><li class="ev-news"><span class="tag">事件</span> <span class="evt">t45</span> 【突发】交易附加费 → 手续费×1.5（持续 10 tick）</li><li class="ev-news"><span class="tag">事件</span> <span class="evt">t45</span> 【突发】黑天鹅预警 → 跳空概率×3.0（持续 10 tick）</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t46</span> 【黑天鹅】AMBER/CORE（琥珀 / 芯）跳空 -10.6%</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t50</span> 【黑天鹅】ASH/CORE（灰烬 / 芯）跳空 +5.1%</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t53</span> 【黑天鹅】ASH/CORE（灰烬 / 芯）跳空 +8.8%</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t55</span> 【流动性枯竭】FROST/CORE（霜纹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t58</span> 【流动性枯竭】NEON/CORE（霓虹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t61</span> 【流动性枯竭】AMBER/CORE（琥珀 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-open"><span class="tag">开仓</span> <span class="evt">t62</span> 开仓 ASH/CORE SHORT 813 手 @2.8884（10 倍杠杆，占用保证金 234824）</li><li class="ev-open"><span class="tag">开仓</span> <span class="evt">t62</span> 开仓 AURA/CORE LONG 12 手 @138.8503（10 倍杠杆，占用保证金 166620）</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t75</span> 【流动性枯竭】TIDE/CORE（潮汐 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t92</span> 【流动性枯竭】ASH/CORE（灰烬 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t98</span> 【流动性枯竭】NEON/CORE（霓虹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t108</span> 【流动性枯竭】ASH/CORE（灰烬 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t112</span> 【流动性枯竭】ASH/CORE（灰烬 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-info"><span class="tag">提示</span> <span class="evt">t120</span> 时间提醒：已运行 10 分钟，剩余 34 分钟</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t132</span> 【流动性枯竭】AURA/CORE（辉光 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t134</span> 【流动性枯竭】NEON/CORE（霓虹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-close"><span class="tag">平仓</span> <span class="evt">t146</span> 平仓 AURA/CORE LONG 12 手 @140.8368，盈亏 +23838</li><li class="ev-open"><span class="tag">开仓</span> <span class="evt">t148</span> 开仓 TIDE/CORE SHORT 21 手 @109.9163（10 倍杠杆，占用保证金 230824）</li><li class="ev-close"><span class="tag">平仓</span> <span class="evt">t150</span> 平仓 TIDE/CORE SHORT 21 手 @109.5567，盈亏 +7553</li><li class="ev-ok"><span class="tag">事件</span> <span class="evt">t150</span> 【挑战任务】√ 多空皆宜 —— 多单 23166、空单 6631，各需 3000 Tokens</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t153</span> 【流动性枯竭】TIDE/CORE（潮汐 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t153</span> 【流动性枯竭】LUMEN/CORE（流明 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-open"><span class="tag">开仓</span> <span class="evt">t161</span> 开仓 AMBER/CORE LONG 20 手 @176.9075（10 倍杠杆，占用保证金 353815）</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t162</span> 【流动性枯竭】TIDE/CORE（潮汐 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t164</span> 【流动性枯竭】LUMEN/CORE（流明 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t171</span> 【流动性枯竭】FROST/CORE（霜纹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t186</span> 【流动性枯竭】AMBER/CORE（琥珀 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t186</span> 【流动性枯竭】ASH/CORE（灰烬 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-news"><span class="tag">事件</span> <span class="evt">t195</span> 【突发】论坛传言 → NEON/CORE（霓虹 / 芯）+0.3%</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t195</span> 【流动性枯竭】AMBER/CORE（琥珀 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t207</span> 【流动性枯竭】NEON/CORE（霓虹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t210</span> 【流动性枯竭】ASH/CORE（灰烬 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-huge_wave"><span class="tag">huge_wave</span> <span class="evt">t217</span> 一大波异常行情正在接近！</li><li class="ev-close"><span class="tag">平仓</span> <span class="evt">t217</span> 平仓 ASH/CORE SHORT 813 手 @2.8998，盈亏 -9338</li><li class="ev-close"><span class="tag">平仓</span> <span class="evt">t217</span> 平仓 AMBER/CORE LONG 20 手 @174.0274，盈亏 -57601</li><li class="ev-huge_wave"><span class="tag">huge_wave</span> <span class="evt">t219</span> 【爆发】冲击全面到来 —— 4 条风险事件同时生效</li><li class="ev-news"><span class="tag">事件</span> <span class="evt">t219</span> 【突发】央行突击干预 → FROST/CORE（霜纹 / 芯）-3.4%</li><li class="ev-news"><span class="tag">事件</span> <span class="evt">t219</span> 【突发】流动性枯竭 → 点差×4.0（持续 8 tick）</li><li class="ev-news"><span class="tag">事件</span> <span class="evt">t219</span> 【突发】交易附加费 → 手续费×1.5（持续 10 tick）</li><li class="ev-news"><span class="tag">事件</span> <span class="evt">t219</span> 【突发】信贷紧缩 → 贷款池×0.70（持续 20 tick）</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t220</span> 【流动性枯竭】TIDE/CORE（潮汐 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t232</span> 【流动性枯竭】AURA/CORE（辉光 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t233</span> 【流动性枯竭】LUMEN/CORE（流明 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t238</span> 【流动性枯竭】NEON/CORE（霓虹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t239</span> 【流动性枯竭】FROST/CORE（霜纹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-info"><span class="tag">提示</span> <span class="evt">t240</span> 时间提醒：已运行 20 分钟，剩余 24 分钟</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t261</span> 【流动性枯竭】AURA/CORE（辉光 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t268</span> 【黑天鹅】TIDE/CORE（潮汐 / 芯）跳空 -7.0%</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t270</span> 【流动性枯竭】AMBER/CORE（琥珀 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t281</span> 【黑天鹅】FROST/CORE（霜纹 / 芯）跳空 -3.0%</li><li class="ev-open"><span class="tag">开仓</span> <span class="evt">t283</span> 开仓 FROST/CORE LONG 36 手 @154.3864（10 倍杠杆，占用保证金 555791）</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t284</span> 【流动性枯竭】ASH/CORE（灰烬 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t287</span> 【黑天鹅】TIDE/CORE（潮汐 / 芯）跳空 +4.1%</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t298</span> 【流动性枯竭】AURA/CORE（辉光 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t303</span> 【流动性枯竭】AURA/CORE（辉光 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t306</span> 【黑天鹅】FROST/CORE（霜纹 / 芯）跳空 -3.2%</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t307</span> 【黑天鹅】AURA/CORE（辉光 / 芯）跳空 +4.4%</li><li class="ev-close"><span class="tag">平仓</span> <span class="evt">t307</span> 平仓 FROST/CORE LONG 12 手 @148.1115，盈亏 -75298</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t310</span> 【流动性枯竭】FROST/CORE（霜纹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t310</span> 【流动性枯竭】LUMEN/CORE（流明 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t311</span> 【流动性枯竭】NEON/CORE（霓虹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t314</span> 【流动性枯竭】FROST/CORE（霜纹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t319</span> 【黑天鹅】FROST/CORE（霜纹 / 芯）跳空 +11.8%</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t320</span> 【流动性枯竭】TIDE/CORE（潮汐 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-close"><span class="tag">平仓</span> <span class="evt">t320</span> 平仓 FROST/CORE LONG 24 手 @163.0806，盈亏 +208660</li><li class="ev-open"><span class="tag">开仓</span> <span class="evt">t320</span> 开仓 AMBER/CORE LONG 35 手 @182.6874（10 倍杠杆，占用保证金 639406）</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t323</span> 【流动性枯竭】ASH/CORE（灰烬 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t333</span> 【流动性枯竭】FROST/CORE（霜纹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t356</span> 【流动性枯竭】ASH/CORE（灰烬 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t358</span> 【流动性枯竭】NEON/CORE（霓虹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t359</span> 【流动性枯竭】ASH/CORE（灰烬 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-info"><span class="tag">提示</span> <span class="evt">t360</span> 时间提醒：已运行 30 分钟，剩余 14 分钟</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t362</span> 【黑天鹅】ASH/CORE（灰烬 / 芯）跳空 -7.2%</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t380</span> 【流动性枯竭】AURA/CORE（辉光 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t380</span> 【流动性枯竭】TIDE/CORE（潮汐 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t385</span> 【流动性枯竭】NEON/CORE（霓虹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-close"><span class="tag">平仓</span> <span class="evt">t397</span> 平仓 AMBER/CORE LONG 7 手 @180.3921，盈亏 -16067</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t411</span> 【黑天鹅】ASH/CORE（灰烬 / 芯）跳空 +2.5%</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t411</span> 【流动性枯竭】AMBER/CORE（琥珀 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t416</span> 【流动性枯竭】AMBER/CORE（琥珀 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t426</span> 【流动性枯竭】LUMEN/CORE（流明 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t432</span> 【流动性枯竭】ASH/CORE（灰烬 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t438</span> 【流动性枯竭】ASH/CORE（灰烬 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t440</span> 【黑天鹅】NEON/CORE（霓虹 / 芯）跳空 +2.6%</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t451</span> 【流动性枯竭】AMBER/CORE（琥珀 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t453</span> 【流动性枯竭】LUMEN/CORE（流明 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t453</span> 【流动性枯竭】NEON/CORE（霓虹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t459</span> 【流动性枯竭】FROST/CORE（霜纹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t459</span> 【流动性枯竭】NEON/CORE（霓虹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-info"><span class="tag">提示</span> <span class="evt">t480</span> 时间提醒：已运行 40 分钟，剩余 4 分钟</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t484</span> 【黑天鹅】AURA/CORE（辉光 / 芯）跳空 +3.1%</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t485</span> 【黑天鹅】LUMEN/CORE（流明 / 芯）跳空 -11.5%</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t489</span> 【流动性枯竭】FROST/CORE（霜纹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t489</span> 【流动性枯竭】AMBER/CORE（琥珀 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t494</span> 【流动性枯竭】ASH/CORE（灰烬 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t499</span> 【流动性枯竭】AMBER/CORE（琥珀 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t511</span> 【流动性枯竭】TIDE/CORE（潮汐 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t512</span> 【流动性枯竭】LUMEN/CORE（流明 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-close"><span class="tag">平仓</span> <span class="evt">t514</span> 平仓 AMBER/CORE LONG 28 手 @183.5988，盈亏 +25519</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t523</span> 【流动性枯竭】AMBER/CORE（琥珀 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t524</span> 【流动性枯竭】FROST/CORE（霜纹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t524</span> 【流动性枯竭】LUMEN/CORE（流明 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t525</span> 【流动性枯竭】TIDE/CORE（潮汐 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t528</span> 【流动性枯竭】NEON/CORE（霓虹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t529</span> 【流动性枯竭】AURA/CORE（辉光 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t538</span> 【黑天鹅】AMBER/CORE（琥珀 / 芯）跳空 -8.3%</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t540</span> 【流动性枯竭】FROST/CORE（霜纹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-gap"><span class="tag">跳空</span> <span class="evt">t540</span> 【流动性枯竭】NEON/CORE（霓虹 / 芯）盘口瞬间变薄，现在下单滑点极高</li><li class="ev-end"><span class="tag">结算</span> <span class="evt">t540</span> 本局结束：最终权益 1022171.83 Tokens（未达成目标）</li><li class="ev-ok"><span class="tag">事件</span> <span class="evt">t540</span> 【挑战任务】√ 远离赌桌 —— 全程未破功</li><li class="ev-ok"><span class="tag">事件</span> <span class="evt">t540</span> 【挑战任务】√ 毫发无伤 —— 全程未破功</li><li class="ev-ok"><span class="tag">事件</span> <span class="evt">t540</span> 【挑战任务】结算：3/3 达成</li></ul></section>
+</main>
+<footer>Tokens 交易市场 · v1.2.31 · 本报告由系统自动生成</footer>
+</div></body></html>
