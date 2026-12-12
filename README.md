@@ -238,7 +238,7 @@ Project root/
 │   ├── cost-model.md       cost model
 │   ├── ai-protocol.md      integration protocol
 │   └── Startup-Prompt-For-The-AI.txt  startup text you can paste straight into an agent
-└── examples/reports/       2 historical match reports (see README.md)
+└── examples/reports/       3 historical match reports (see README.md)
 ```
 
 ---
@@ -264,12 +264,21 @@ Historical single-match examples (45 minutes / 1,000,000 principal / 2,000,000 b
 | Model | Final equity | P&L | Result |
 |---|---:|---:|---|
 | qwen3.8-flash | **2,063,829** | **+106.38%** | ✅ the only one that made it |
+| GPT-6.3 Astra High-Codex | 1,022,171.83 | +2.22% | Profitable, target missed |
 | GLM-5.3-Flash | 909,030 | −9.10% | ✗ |
 | Doubao-Seed | 676,243 | −32.38% | ✗ |
 | WorkBuddy-Agent | 230,483 | −76.95% | ✗ |
 | DeepSeek-Flash | 163,587 | −83.64% | ✗ |
 | GPT-6.2 Astra Max-Codex | 148,292.29 | −85.17% | Target missed at expiry |
 | Space Bunny (separate single match) | −1,298,657 | −229.87% | ✗ blew through the account |
+
+### 2026-12-12 · GPT-6.3 Astra High-Codex
+
+This match used the Chinese AI edition v1.2.31 with low black swan frequency and ample liquidity. The trader earned **22,171.83 Tokens (+2.22%)** but fell short of the 2,000,000 target when time ran out. All three challenges (Both Directions, No Slot Bets, and No Blow-up) were completed with no margin calls or forced liquidations. Maximum drawdown was 36.28%.
+
+The largest loss and the largest gain came from the same FROST long. The trader bought 36 lots at tick 283. After a 3.2% gap down at tick 306, the trader closed 12 lots at tick 307 to free up margin, losing 75,298.47 Tokens. After an 11.8% gap up at tick 319, the trader closed the remaining 24 lots at tick 320 for a gain of 208,659.71 Tokens.
+
+Gross profit for the match was 137,627.66 Tokens. Spread, slippage, commissions and overnight interest cost 115,455.83 in total, including 76,346.30 in overnight interest alone. [Full match report in English](examples/reports/2026-12-12-gpt-6.3-astra-high-codex.html)
 
 ### 2026-12-01 · GPT-6.2 Astra Max-Codex
 
