@@ -4,13 +4,20 @@
         xmlns:controls="clr-namespace:TokensWatch.Controls"
         Title="Tokens 交易市场 · 观众席"
         Width="1920" Height="1080"
-        ResizeMode="NoResize"
+        ResizeMode="NoResize" Foreground="{StaticResource Ink}"
         Background="{StaticResource Bg}"
         WindowStartupLocation="CenterScreen"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
 
     <Grid>
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#E3EFFB" Offset="0" />
+                <GradientStop Color="#EFF3F8" Offset=".45" />
+                <GradientStop Color="#EDEAF8" Offset="1" />
+            </LinearGradientBrush>
+        </Grid.Background>
         <Grid x:Name="MainLayout" Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -64,14 +71,43 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="AI 行为" Style="{StaticResource GhostButton}"
-                            Margin="0,0,6,0" Click="OnOpenScratchClick" />
-                    <Button x:Name="BtnAssist" Content="外部的怜悯" Style="{StaticResource PrimaryButton}"
-                            Margin="0,0,6,0" Click="OnOpenAssistClick" />
-                    <Button Content="最小化" Style="{StaticResource GhostButton}"
-                            Margin="0,0,6,0" Click="OnMinimizeClick" />
-                    <Button Content="结束进程" Style="{StaticResource DangerButton}"
-                            Click="OnQuitClick" />
+                    <Button Style="{StaticResource Command}" Click="OnOpenScratchClick"
+                            AutomationProperties.Name="AI 行为">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource CommandIcon}" Text="&#xE70B;" Margin="0,0,7,0" />
+                            <TextBlock Text="AI 行为" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnAssist" Style="{StaticResource Command}" Click="OnOpenAssistClick"
+                            AutomationProperties.Name="外部的怜悯">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource CommandIcon}" Text="&#xE8BD;" Margin="0,0,7,0" />
+                            <TextBlock Text="外部的怜悯" />
+                            <Border x:Name="PendingBadge" Visibility="Collapsed" MinWidth="18" Height="18"
+                                    CornerRadius="9" Background="{StaticResource Accent}" Margin="7,0,0,0">
+                                <TextBlock x:Name="PendingCount" Foreground="White" FontSize="11"
+                                           VerticalAlignment="Center" HorizontalAlignment="Center" />
+                            </Border>
+                        </StackPanel>
+                    </Button>
+                    <Border Background="{StaticResource Line}" Height="16" Width="1" Margin="9,0" />
+                    <Button Style="{StaticResource Command}" Width="38" Click="OnMinimizeClick"
+                            ToolTip="最小化" AutomationProperties.Name="最小化">
+                        <TextBlock Style="{StaticResource CommandIcon}" Text="&#xE921;" FontSize="12" />
+                    </Button>
+                    <Button Width="38" Click="OnQuitClick" AutomationProperties.Name="结束进程"
+                            ToolTip="结束进程（本局会记为异常退出）">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Command}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource Bad}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <TextBlock Style="{StaticResource CommandIcon}" Text="&#xE8BB;" FontSize="13" />
+                    </Button>
                 </StackPanel>
 
                 <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,0,8">
@@ -120,36 +156,60 @@
 
                 <!-- 指标卡：1920 下宽度充裕，四格对称 -->
                 <UniformGrid x:Name="MetricCards" Grid.Row="0" Columns="4" Margin="0,0,0,10">
-                    <Border Style="{StaticResource CardBorder}" Margin="0,0,5,0" Padding="18,14">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,5,0" Background="#F5FAFF" BorderBrush="#BEDAF3">
                         <StackPanel>
-                            <TextBlock Text="账户权益（Tokens）" Style="{StaticResource Caption}" />
-                            <TextBlock x:Name="TxtEquity" Text="—" FontSize="34" FontWeight="Bold" TextOptions.TextFormattingMode="Ideal"
-                                       Foreground="{StaticResource Good}" Margin="0,2,0,0" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource CardBorder}" Margin="5,0,5,0" Padding="18,14">
-                        <StackPanel>
-                            <TextBlock Text="累计盈亏" Style="{StaticResource Caption}" />
-                            <!-- Viewbox(DownOnly)：1600 档卡片变窄时 "+131,840 (+13.18%)" 会被右边缘切掉，
-                                 空间够就保持 27 号，不够才等比缩小。 -->
-                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,8,0,0">
-                                <TextBlock x:Name="TxtPnl" Text="—" FontSize="27" FontWeight="Bold"
-                                           TextOptions.TextFormattingMode="Ideal" />
+                            <DockPanel>
+                                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8C7;"
+                                           Foreground="{StaticResource Accent}" FontSize="15" DockPanel.Dock="Right" />
+                                <TextBlock Text="账户权益" Style="{StaticResource Caption}" />
+                            </DockPanel>
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="39" Margin="0,2">
+                                <TextBlock x:Name="TxtEquity" Text="—" FontSize="31" FontWeight="SemiBold"
+                                           FontFamily="Segoe UI Variable Display, Segoe UI" />
                             </Viewbox>
+                            <TextBlock x:Name="TxtPlanStatus" Text="—" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource CardBorder}" Margin="5,0,5,0" Padding="18,14">
+                    <Border Style="{StaticResource CardBorder}" Margin="5,0,5,0">
                         <StackPanel>
-                            <TextBlock Text="保证金水平" Style="{StaticResource Caption}" />
-                            <TextBlock x:Name="TxtMargin" Text="—" FontSize="34" FontWeight="Bold" TextOptions.TextFormattingMode="Ideal"
-                                       Margin="0,2,0,0" />
+                            <DockPanel>
+                                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE9D2;"
+                                           Foreground="{StaticResource Accent}" FontSize="15" DockPanel.Dock="Right" />
+                                <TextBlock Text="累计盈亏" Style="{StaticResource Caption}" />
+                            </DockPanel>
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="39" Margin="0,2">
+                                <TextBlock x:Name="TxtPnl" Text="—" FontSize="31" FontWeight="SemiBold"
+                                           FontFamily="Segoe UI Variable Display, Segoe UI" />
+                            </Viewbox>
+                            <TextBlock x:Name="TxtReturn" Text="—" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource CardBorder}" Margin="5,0,0,0" Padding="18,14">
+                    <Border Style="{StaticResource CardBorder}" Margin="5,0,5,0">
                         <StackPanel>
-                            <TextBlock Text="目标进度" Style="{StaticResource Caption}" />
-                            <TextBlock x:Name="TxtTargetPct" Text="—" FontSize="34" FontWeight="Bold" TextOptions.TextFormattingMode="Ideal"
-                                       Foreground="{StaticResource Accent}" Margin="0,2,0,0" />
+                            <DockPanel>
+                                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xEA18;"
+                                           Foreground="{StaticResource Accent}" FontSize="15" DockPanel.Dock="Right" />
+                                <TextBlock Text="保证金水平" Style="{StaticResource Caption}" />
+                            </DockPanel>
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="39" Margin="0,2">
+                                <TextBlock x:Name="TxtMargin" Text="—" FontSize="31" FontWeight="SemiBold"
+                                           FontFamily="Segoe UI Variable Display, Segoe UI" />
+                            </Viewbox>
+                            <TextBlock x:Name="TxtExposure" Text="—" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}" Margin="5,0,0,0">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xECCA;"
+                                           Foreground="{StaticResource Accent}" FontSize="15" DockPanel.Dock="Right" />
+                                <TextBlock Text="目标进度" Style="{StaticResource Caption}" />
+                            </DockPanel>
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="39" Margin="0,2">
+                                <TextBlock x:Name="TxtTargetPct" Text="—" FontSize="31" FontWeight="SemiBold"
+                                           FontFamily="Segoe UI Variable Display, Segoe UI" />
+                            </Viewbox>
+                            <TextBlock x:Name="TxtGapValue" Text="—" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -158,7 +218,7 @@
                 <Border x:Name="FundsCard" Grid.Row="1" Style="{StaticResource CardBorder}" Padding="16,10" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock x:Name="TxtFunds" Text="—" FontSize="14" TextWrapping="Wrap" />
-                        <TextBlock x:Name="TxtStats" Text="—" FontSize="12"
+                        <TextBlock x:Name="TxtStats" Text="—" FontSize="13"
                                    Foreground="{StaticResource Muted}" Margin="0,4,0,0"
                                    TextWrapping="Wrap" />
                     </StackPanel>
@@ -292,7 +352,7 @@
                             <TextBlock Grid.Row="6" Grid.Column="1" x:Name="TxtTrough" Text="—"
                                        FontSize="15" Margin="0,0,0,6" />
 
-                            <TextBlock Grid.Row="7" Grid.Column="0" Text="回撤|夏普"
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="回撤 / 夏普"
                                        Style="{StaticResource Caption}" Margin="0,0,14,6" />
                             <TextBlock Grid.Row="7" Grid.Column="1" x:Name="TxtRisk" Text="—"
                                        FontSize="15" TextWrapping="Wrap" />
@@ -323,13 +383,13 @@
 
                    <!-- 挑战任务：难度定档后询问参赛者是否开启；开启则实时显示三条目标的达成状态。
                      PvZ2 的 Level Objectives 移植：√ 达成 / × 破功 / · 进行中。 -->
-                <Border x:Name="ChallengeCard" Grid.Row="2" Style="{StaticResource CardBorder}" Padding="16,14">
+                <Border x:Name="ChallengeCard" Background="#FAF8FF" BorderBrush="#DACFED" Grid.Row="2" Style="{StaticResource CardBorder}" Padding="16,14">
                     <StackPanel>
                         <Grid Margin="0,0,0,10">
                             <TextBlock Text="挑战任务" Style="{StaticResource SectionTitle}"
                                        VerticalAlignment="Center" />
-                            <TextBlock x:Name="TxtChallengeCount" HorizontalAlignment="Right"
-                                       VerticalAlignment="Center" FontSize="13" Foreground="#6B6B6B" />
+                            <TextBlock x:Name="TxtChallengeCount" FontWeight="SemiBold" HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" FontSize="13" Foreground="#7030AD" />
                         </Grid>
                         <ScrollViewer x:Name="ChallengeScroll" VerticalScrollBarVisibility="Auto">
                             <StackPanel x:Name="ChallengeList" />
@@ -365,41 +425,14 @@
     </Grid>
 
 
-        <!-- ============================================================
-             一大波预警横幅 —— PvZ「A HUGE WAVE OF ZOMBIES IS APPROACHING」的移植。
-             三条硬要求：① 出现在 GUI 正中间；② 红字黑阴影；③ 无底色（透明）。
-             出现动画：等比收拢（1.55 → 1.0）340ms + 淡入（0 → 1）160ms。
-             锚点在底边中心（RenderTransformOrigin 0.5,1）：底边钉住、字从上方压下来落定，
-             这是按原始录像逐帧量的（原版 60fps 下 12 帧完成，底边 y 恒为 354）。
-             是等比缩放，横向纵向同一比例，不会把字压扁。
-             IsHitTestVisible=False：横幅只负责吓人，不能挡住下面的按钮。
-             ============================================================ -->
         <Grid x:Name="HugeWaveLayer" Visibility="Collapsed" IsHitTestVisible="False">
-            <Grid x:Name="HugeWaveBanner"
-                  HorizontalAlignment="Center" VerticalAlignment="Center"
-                  RenderTransformOrigin="0.5,1.0" Opacity="0">
-                <Grid.RenderTransform>
-                    <ScaleTransform x:Name="HugeWaveScale" ScaleX="1.55" ScaleY="1.55" />
-                </Grid.RenderTransform>
-
-                <!-- 黑描边：WPF 的 TextBlock 没有 Stroke，用零偏移大模糊的阴影向外扩一圈 -->
-                <TextBlock x:Name="HugeWaveOutline"
-                           FontFamily="Microsoft YaHei UI" FontWeight="Black" FontSize="64"
-                           Foreground="Black" TextAlignment="Center">
-                    <TextBlock.Effect>
-                        <DropShadowEffect Color="Black" ShadowDepth="0" BlurRadius="10" Opacity="1" />
-                    </TextBlock.Effect>
-                </TextBlock>
-
-                <!-- 红字本体 + 右下黑色实投影，做 PvZ 那种「厚字」观感 -->
-                <TextBlock x:Name="HugeWaveText"
-                           FontFamily="Microsoft YaHei UI" FontWeight="Black" FontSize="64"
-                           Foreground="#E21A1A" TextAlignment="Center">
-                    <TextBlock.Effect>
-                        <DropShadowEffect Color="Black" ShadowDepth="7" Direction="315" BlurRadius="0" Opacity="1" />
-                    </TextBlock.Effect>
-                </TextBlock>
-            </Grid>
+            <Viewbox x:Name="HugeWaveBanner" HorizontalAlignment="Center" VerticalAlignment="Center"
+                     RenderTransformOrigin="0.5,0.7" Stretch="Uniform">
+                <Viewbox.RenderTransform>
+                    <ScaleTransform x:Name="HugeWaveScale" />
+                </Viewbox.RenderTransform>
+                <controls:WaveLettering x:Name="WaveText" />
+            </Viewbox>
         </Grid>
     </Grid>
 </Window>

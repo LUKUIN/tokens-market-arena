@@ -120,26 +120,34 @@ public partial class MainWindow : Window
     private bool _closing;
     private bool _busy;
 
-    // ---------- 一大波预警 ----------
-    // 引擎只在预警那一 tick 把 huge_wave.show 置真，下一 tick 就翻回 false。
-    // 用 tick 号记录「已经为哪一 tick 播过」，防止两件事：
-    //   ① 轮询慢于 tick 推进时同一条预警被连续两帧读到（会重复播音效）；
-    //   ② 用户把窗口最小化再还原、界面重建时重播。
-        private bool _hugeWaveShowLatch;   // 上一次渲染时 show 的值，用于取上升沿
+    private bool _hugeWaveShowLatch;
+    private readonly DispatcherTimer _waveTimer = new() { Interval = TimeSpan.FromMilliseconds(3500) };
 
-    // 出场动画的两个时长（毫秒），只在这里改。
-    // 参考：PvZ 原版文字缩放到位实测是 200ms（60fps 下 12 帧），但那是 800×600 的画面；
-    // 放到 1920 宽的观众席上观感偏急，按用户反馈放慢到 620/260。
-    private const int HugeWaveScaleMs = 620;
-    private const int HugeWaveFadeMs = 260;
+    private static bool Motion => SystemParameters.ClientAreaAnimation &&
+        Environment.GetEnvironmentVariable("TM_REDUCE_MOTION") != "1";
+    private static bool Muted => Environment.GetEnvironmentVariable("TM_MUTE") == "1";
+    private SoundPlayer? _waveSound;
+    private readonly Dictionary<string, string> _challengeStates = new();
+    private string? _taskSignature;
 
-    private DispatcherTimer? _hugeWaveTimer;
+    private static void Arrive(FrameworkElement row)
+    {
+        if (!Motion) return;
+        var move = new TranslateTransform();
+        row.RenderTransform = move;
+        var fade = new DoubleAnimation(.25, 1, TimeSpan.FromMilliseconds(185)) { FillBehavior = FillBehavior.Stop };
+        var slide = new DoubleAnimation(-7, 0, TimeSpan.FromMilliseconds(240))
+            { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop };
+        row.BeginAnimation(OpacityProperty, fade);
+        move.BeginAnimation(TranslateTransform.YProperty, slide);
+    }
 
     public MainWindow()
     {
         InitializeComponent();
         DisplayProfile.Configure(this, MainLayout, ApplyDisplayLayout);
 
+        _waveTimer.Tick += (_, _) => HideHugeWave();
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(PollMs) };
         // async void 是 WPF 里唯一会让异常逃出 Task 边界的形式；这里自己兜住，
         // 免得它升到 App 的全局处理器变成「弹一次就退出」。
@@ -162,6 +170,8 @@ public partial class MainWindow : Window
         {
             _uiTimer.Stop();
             _assistTimer.Stop();
+            _waveTimer.Stop();
+            _waveSound?.Dispose();
             _client.Dispose();
         };
     }
@@ -230,7 +240,7 @@ public partial class MainWindow : Window
 
                 // 对齐 Python 第 584-594 行：新求助到达时响提示音并弹窗。
                 // 少了这一步，玩家在别处操作时就会完全错过求助窗口。
-                System.Media.SystemSounds.Asterisk.Play();
+                if (!Muted) System.Media.SystemSounds.Asterisk.Play();
 
                 string cn = n switch { 1 => "一", 2 => "二", 3 => "三", _ => n.ToString() };
                 MessageBox.Show(
@@ -241,9 +251,8 @@ public partial class MainWindow : Window
                     MessageBoxImage.Warning);
             }
 
-            BtnAssist.Content = n > 0 ? $"外部的怜悯 · {n}" : "外部的怜悯";
-            BtnAssist.Background = n > 0 ? Theme.Brush("#FDEDED") : Theme.Blue;
-            BtnAssist.Foreground = n > 0 ? Theme.Red : Brushes.White;
+            PendingCount.Text = n.ToString(CultureInfo.CurrentCulture);
+            PendingBadge.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
         catch
         {
@@ -278,7 +287,8 @@ public partial class MainWindow : Window
         TxtEquity.Text = st.Equity.ToString("N0", CultureInfo.CurrentCulture);
         TxtEquity.Foreground = st.Equity >= 1_000_000 ? Theme.Green : Theme.Red;
 
-        TxtPnl.Text = $"{st.Pnl:+#,0;-#,0;0} ({st.PnlPct:+0.00;-0.00;0.00}%)";
+        TxtPnl.Text = $"{st.Pnl:+#,0;-#,0;0}";
+        TxtReturn.Text = $"相对本金 {st.PnlPct:+0.00;-0.00;0.00}%";
         TxtPnl.Foreground = st.Pnl >= 0 ? Theme.Green : Theme.Red;
 
         if (st.MarginLevel is { } ml)
@@ -292,6 +302,7 @@ public partial class MainWindow : Window
             TxtMargin.Foreground = Theme.Muted;
         }
 
+        RenderDecision(st);
         TxtTargetPct.Text = st.TargetPct.ToString("0.0", CultureInfo.CurrentCulture) + "%";
         TxtTargetPct.Foreground = st.TargetPct >= 100 ? Theme.Green : Theme.Blue;
 
@@ -302,7 +313,7 @@ public partial class MainWindow : Window
             ? $"可贷 — | 现金 {st.Balance:N0}"
             : $"可贷 {loan.Limit:N0} | 现金 {st.Balance:N0} | 已借 {st.TotalBorrowed:N0} | " +
               $"欠款 {loan.Balance:N0} | 利息 {loan.Interest:N0} | {rateTxt}";
-        TxtFunds.Foreground = st.TotalBorrowed > 0 ? Theme.Red : Theme.Blue;
+        TxtFunds.Foreground = st.Balance < 0 ? Theme.Red : Theme.Ink;
 
         // ---------- 运行状态文案 ----------
         string stateTxt = "正常交易中";
@@ -351,10 +362,10 @@ public partial class MainWindow : Window
         string pf = st.ProfitFactor is { } pfv
             ? pfv.ToString("0.00", CultureInfo.CurrentCulture)
             : (st.ClosedN > 0 && st.WinN == st.ClosedN ? "∞" : "—");
-        double fee = st.Fees + st.Swap;
+        double fee = st.Fees + st.Swap + (loan?.Interest ?? 0);
 
         TxtStats.Text = $"目标 {st.Target:N0}" +
-                        (st.TargetBonus > 0 ? $"（贷款上浮 +{st.TargetBonus:N0}）" : "") +
+                        (st.TargetBonus != 0 ? $" (调整 {st.TargetBonus:+#,0;-#,0;0})" : "") +
                         $" | 回撤 {mddTxt} | 夏普 {shp} | {st.ClosedN} 笔 · 盈利因子 {pf} | 费息 {fee:N0}";
 
         // ---------- 快进 ----------
@@ -408,6 +419,8 @@ public partial class MainWindow : Window
                 if (p.Equity < trough) trough = p.Equity;
             }
 
+            peak = st.PeakEquity ?? peak;
+            trough = st.LowEquity ?? trough;
             TxtPeak.Text = peak.ToString("N0", CultureInfo.CurrentCulture);
             TxtPeak.Foreground = peak >= 1_000_000 ? Theme.Green : Theme.Red;
 
@@ -422,15 +435,16 @@ public partial class MainWindow : Window
             TxtTrough.Foreground = Theme.Muted;
         }
 
-        TxtRisk.Text = $"{mddTxt}|{shp}";
+        TxtRisk.Text = $"{mddTxt}  ·  {shp}";
 
         var hwi = st.HugeWave;
-        TxtHugeWave.Text = hwi is null
+        TxtHugeWave.Foreground = _hugeWaveShowLatch ? Theme.Red : Theme.Ink;
+        TxtHugeWave.Text = _hugeWaveShowLatch ? "预警中，行情即将爆发" : hwi is null
             ? "—"
             : string.Format("共 {0} 次 | 已触发 {1} | 未触发 {2}", hwi.Total, hwi.Fired, hwi.Left);
 
         // ---------- 曲线 ----------
-        ChartEquity.SetData(st.EquityCurve, baseLine: 1_000_000, target: st.Target);
+        ChartEquity.SetData(st.EquityCurve, baseLine: 1_000_000, target: st.Target, animate: Motion);
 
         // ---------- 持仓 ----------
         RenderPositions(st);
@@ -443,6 +457,22 @@ public partial class MainWindow : Window
 
         // ---------- 附属窗口跟随主循环 ----------
         RefreshHoldPanel();
+    }
+
+    private void RenderDecision(WatchState st)
+    {
+        var gap = st.Target - st.Equity;
+        TxtGapValue.Text = gap > 0 ? $"还差 {gap:N0}" : $"超出 {-gap:N0}";
+        var d = st.Decision;
+        TxtExposure.Text = d is null ? "—" : $"名义敞口 {d.Exposure:N0}";
+        TxtPlanStatus.Text = d?.Plan is null
+            ? (d?.PlanOpen == true ? "可登记开局计划" : "未登记计划")
+            : d.Breaches.Count > 0 ? $"计划超限 {d.Breaches.Count}/3" : "计划内 · 三项未超限";
+        TxtPlanStatus.Foreground = d?.Breaches.Count > 0 ? Theme.Red : Theme.Muted;
+        TxtPlanStatus.ToolTip = d?.Plan is { } p
+            ? $"入场上限 {p["max_exposure"]:N0} · 借款 {p["max_borrow"]:N0} · 投注 {p["max_stake"]:N0}\n预测达标概率 {p["hit_probability"]:P0}" : null;
+        TxtGapValue.ToolTip = d is null ? null :
+            $"借款调整 {d.LoanTarget:N2} · 中奖调整 {d.SlotTarget:N2}\n投注导致的缺口变化 {d.SlotGap:+#,0.00;-#,0.00;0}";
     }
 
     private void RenderPositions(WatchState st)
@@ -666,21 +696,16 @@ public partial class MainWindow : Window
 
     private void AppendEvents(WatchState st)
     {
-        bool added = false;
+        var incoming = new HashSet<GameEvent>();
+        bool initial = _logEvents.Count == 0;
         foreach (var e in st.Events)
         {
-            var key = (e.Tick, e.Text ?? "");
-            if (!_logSeen.Add(key)) continue;
+            if (!_logSeen.Add((e.Tick, e.Text ?? ""))) continue;
             _logEvents.Add(e);
-            added = true;
+            incoming.Add(e);
         }
-
-        if (!added) return;
-
-        // 不截断：活动流要能回看到开局第一条。渲染侧已经是虚拟化列表，
-        // 主窗右栏本来就只画最近 30 条，内存里留全量不会拖慢界面。
-
-        RenderLogFeed();
+        if (incoming.Count == 0) return;
+        RenderLogFeed(initial ? null : incoming);
         _logWindow?.AppendAll(_logEvents);
     }
 
@@ -692,38 +717,24 @@ public partial class MainWindow : Window
     private void RenderHugeWave(WatchState st)
     {
         var hw = st.HugeWave;
-        if (hw is null) { _hugeWaveShowLatch = false; return; }   // 老引擎不返回该字段：当作本局没有预警
-
-        // 只处理「该出场」的那一 tick。收起交给 ShowHugeWave 起的 10 秒定时器，
-        // 不靠 show 翻回 false 来收 —— 否则下一 tick（5 秒后）横幅就被自己掐掉，
-        // 演出时长会缩水成半截，音效还在响画面已经没了。
-        // 只在 show 的「上升沿」播一次。引擎侧理论上只把一个 tick 的 show 置真，
-        // 但实测数据源连续两个 tick 都返回 show=true 时，按 tick 去重会连播第二遍
-        // （用户实测就撞到过）。上升沿用布尔锁存判断，与 tick 编号无关，最稳。
-        bool rising = hw.Show && !_hugeWaveShowLatch;
-        _hugeWaveShowLatch = hw.Show;
-        if (!rising) return;
-
-        ShowHugeWave(string.IsNullOrWhiteSpace(hw.Text) ? "一大波异常行情正在接近！" : hw.Text);
+        bool active = hw != null && (hw.Warning ?? hw.Show) && !st.Finished;
+        if (active == _hugeWaveShowLatch) return;
+        _hugeWaveShowLatch = active;
+        if (active) ShowHugeWave(hw!.Text);
+        else HideHugeWave();
     }
 
-
-    /// <summary>
-    /// 挑战任务卡片。四种 stage：
-    ///   none —— 还没定档，按「未开启」显示；
-    ///   ask  —— 定档后等参赛者决定，三条候选已经列出并带倒计时；
-    ///   on   —— 已开启，逐条显示 √ / × / ·；
-    ///   off  —— 参赛者选择不开启。
-    /// 判定与破功由引擎负责，这里只负责把状态画出来，不参与任何计算。
-    /// </summary>
     private void RenderChallenge(WatchState st)
     {
         var ch = st.Challenge;
-        ChallengeList.Children.Clear();
+
 
         string stage = ch?.Stage ?? "none";
         if (ch is null || (stage != "ask" && stage != "on"))
         {
+            ChallengeList.Children.Clear();
+            _taskSignature = null;
+            _challengeStates.Clear();
             string reason = "本局游戏参赛者未开启挑战任务";
             // off 且带过理由时，引擎会在 events 里写；卡片本身保持固定一句话，
             // 免得同一句文案在两个地方各写一遍还要对不上。
@@ -733,8 +744,28 @@ public partial class MainWindow : Window
             return;
         }
 
-        foreach (var t in ch.Tasks)
-            ChallengeList.Children.Add(BuildChallengeRow(t));
+        var signature = string.Join("|", ch.Tasks.Select(t => $"{t.Key}/{t.Status}/{t.Note}/{t.Desc}"));
+        if (signature != _taskSignature)
+        {
+            _taskSignature = signature;
+            ChallengeList.Children.Clear();
+            foreach (var task in ch.Tasks)
+            {
+                var row = (Grid)BuildChallengeRow(task);
+                if (Motion && _challengeStates.TryGetValue(task.Key, out var old) && old != task.Status)
+                {
+                    Arrive(row);
+                    var brush = new SolidColorBrush(Colors.Transparent);
+                    row.Background = brush;
+                    Color from = task.Status == "done" ? Color.FromRgb(198, 243, 222) : Color.FromRgb(255, 216, 207);
+                    brush.BeginAnimation(SolidColorBrush.ColorProperty,
+                        new ColorAnimation(from, Colors.Transparent, TimeSpan.FromMilliseconds(850))
+                            { FillBehavior = FillBehavior.Stop });
+                }
+                _challengeStates[task.Key] = task.Status;
+                ChallengeList.Children.Add(row);
+            }
+        }
 
         if (stage == "ask")
         {
@@ -752,7 +783,7 @@ public partial class MainWindow : Window
         else
         {
             TxtChallengeHint.Visibility = Visibility.Collapsed;
-            TxtChallengeCount.Text = string.Format("{0}/{1} 已达成", ch.Cleared, ch.Total);
+            TxtChallengeCount.Text = $"{ch.Cleared}/{ch.Total}   ·   挑战 +{2 * ch.Cleared}";
         }
     }
 
@@ -825,76 +856,50 @@ public partial class MainWindow : Window
 
     private void ShowHugeWave(string text)
     {
-        // 描边层与本体必须逐字一致，否则两层会错位成「重影」
-        HugeWaveText.Text = text;
-        HugeWaveOutline.Text = text;
+        WaveText.SetText(text);
+        HugeWaveBanner.Width = Math.Min(950, MainLayout.ActualWidth * .48);
         HugeWaveLayer.Visibility = Visibility.Visible;
-
-        // ---- 出现动画：由大到小等比收拢 + 淡入 ----
-        // 起始 1.55 倍，收拢到 1.0 定住；时长取 HugeWaveScaleMs / HugeWaveFadeMs 两个常量。
-        // 数值来自原版录像逐帧测量：34.083s 出现 → 34.283s 到位（12 帧），
-        // 峰值宽度约 1.5 倍成品宽，且底边 y=354 全程不动。
-        // ScaleX 与 ScaleY 同步，等比缩放，字不会被压扁。
-        var easeOut = new CubicEase { EasingMode = EasingMode.EaseOut };
-
-        HugeWaveBanner.BeginAnimation(UIElement.OpacityProperty,
-            new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(HugeWaveFadeMs)) { EasingFunction = easeOut });
-
-        HugeWaveScale.BeginAnimation(ScaleTransform.ScaleXProperty,
-            new DoubleAnimation(1.55, 1.0, TimeSpan.FromMilliseconds(HugeWaveScaleMs)) { EasingFunction = easeOut });
-
-        HugeWaveScale.BeginAnimation(ScaleTransform.ScaleYProperty,
-            new DoubleAnimation(1.55, 1.0, TimeSpan.FromMilliseconds(HugeWaveScaleMs)) { EasingFunction = easeOut });
-
-        PlayHugeWaveSound();
-
-        // PvZ 原版横幅在 mHugeWaveCountDown == 0 时 ClearAdvice 消失。
-        // 换算到本引擎正好是一个演出期：HUGE_WAVE_WARN_TICKS = 2 tick = 10 秒，
-        _hugeWaveTimer?.Stop();
-        _hugeWaveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
-        _hugeWaveTimer.Tick += (_, _) =>
+        _waveTimer.Start();
+        HugeWaveBanner.BeginAnimation(OpacityProperty, null);
+        HugeWaveBanner.Opacity = 1;
+        if (Motion)
         {
-            _hugeWaveTimer?.Stop();
-            HideHugeWave();
-        };
-        _hugeWaveTimer.Start();
+            var scale = new DoubleAnimation(1.24, 1.0, TimeSpan.FromMilliseconds(330))
+                { EasingFunction = new BackEase { Amplitude = .28, EasingMode = EasingMode.EaseOut },
+                  FillBehavior = FillBehavior.Stop };
+            HugeWaveScale.BeginAnimation(ScaleTransform.ScaleXProperty, scale);
+            HugeWaveScale.BeginAnimation(ScaleTransform.ScaleYProperty, scale);
+            HugeWaveBanner.BeginAnimation(OpacityProperty,
+                new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(135)));
+        }
+        if (Muted) return;
+        try
+        {
+            if (_waveSound == null)
+            {
+                var resource = Application.GetResourceStream(new Uri("/TokensWatch;component/wave-alert.wav", UriKind.Relative));
+                if (resource == null) return;
+                _waveSound = new SoundPlayer(resource.Stream);
+                _waveSound.Load();
+            }
+            _waveSound.Play();
+        }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
     }
 
     private void HideHugeWave()
     {
-        // 收场：淡出，不做硬切（用户已确认这一版消失动画是对的，保持不动）
-        var fade = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(220));
+        _waveTimer.Stop();
+        if (HugeWaveLayer.Visibility != Visibility.Visible) return;
+        if (!Motion) { HugeWaveLayer.Visibility = Visibility.Collapsed; return; }
+        var fade = new DoubleAnimation(HugeWaveBanner.Opacity, 0.0, TimeSpan.FromMilliseconds(220));
         fade.Completed += (_, _) =>
         {
-            HugeWaveLayer.Visibility = Visibility.Collapsed;
-            // 复位，让下一次重新从 1.55 倍 / 透明开始（否则第二次不会播动画）
-            HugeWaveBanner.BeginAnimation(UIElement.OpacityProperty, null);
-            HugeWaveBanner.Opacity = 0;
-            HugeWaveScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            HugeWaveScale.ScaleX = 1.55;
-            HugeWaveScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-            HugeWaveScale.ScaleY = 1.55;
+            if (!_waveTimer.IsEnabled) HugeWaveLayer.Visibility = Visibility.Collapsed;
         };
-        HugeWaveBanner.BeginAnimation(UIElement.OpacityProperty, fade);
+        HugeWaveBanner.BeginAnimation(OpacityProperty, fade);
     }
 
-    private static void PlayHugeWaveSound()
-    {
-        try
-        {
-            SystemSounds.Exclamation.Play();
-        }
-        catch
-        {
-            // 音频不可用时仍保留预警横幅。
-        }
-    }
-
-    /// <summary>
-    /// 右栏活动流：最新在上，最多渲染 30 条，超出靠滚动。
-    /// 原版主窗口只显示最新 1 条，等于把一整个区块让给一行字——这里把空间用满。
-    /// </summary>
-    /// <summary>由「活动流（全部）」弹窗回调，保证内外两处筛选一致。</summary>
     public void SetLogFilter(string key)
     {
         if (_logFilter == key) return;
@@ -902,7 +907,7 @@ public partial class MainWindow : Window
         RenderLogFeed();
     }
 
-    private void RenderLogFeed()
+    private void RenderLogFeed(HashSet<GameEvent>? incoming = null)
     {
         LogFeed.Children.Clear();
 
@@ -913,7 +918,7 @@ public partial class MainWindow : Window
         for (int i = rows.Count - 1; i >= 0 && LogFeed.Children.Count < 30; i--)
         {
             var e = rows[i];
-            LogFeed.Children.Add(new TextBlock
+            var line = new TextBlock
             {
                 Text = $"[t{e.Tick}] {e.Text}",
                 FontSize = 14,
@@ -921,7 +926,9 @@ public partial class MainWindow : Window
                 Foreground = Theme.Brush(EventKind.ColorHex(e)),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 3, 0, 3),
-            });
+            };
+            LogFeed.Children.Add(line);
+            if (LogFeed.Children.Count <= 3 && incoming?.Contains(e) == true) Arrive(line);
         }
 
         if (LogFeed.Children.Count == 0)

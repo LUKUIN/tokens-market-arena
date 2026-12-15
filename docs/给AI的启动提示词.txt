@@ -9,9 +9,10 @@
 1. 轮询 GET /health，再读 GET /state。
 2. challenge.stage 为 ask 时，调用 POST /challenge/accept 或 /challenge/decline。75 秒后自动按拒绝处理。
 3. 等难度抽选完毕，或用 POST /roll/stop 提前定档。rolled 为 true 后才开始交易，参数见接入协议。
-4. 草稿用 POST /scratchpad。开启援助时，用 POST /assist/ask 请求、GET /assist/inbox 取回复。
-5. 调用 POST /quit 前先查 /state。已达目标且有仓时先平仓，再核对净值。v1.2.28 即使拒绝 /quit 也会安排停服。
-6. 查看结算回包及 src/data/reports/HTML Reports/ 中的战报。
+4. 定档后，在第 60 步以内、首次开仓、借款或下注之前，按自己的判断提交一次 POST /plan。填写 max_exposure（入场总名义敞口上限）、max_borrow（累计借款上限）、max_stake（累计投注上限），单位均为 Tokens，并填写 hit_probability（达标概率，0 到 1）。未登记时计划和预测均为零分。
+5. 草稿用 POST /scratchpad。开启援助时，用 POST /assist/ask 请求、GET /assist/inbox 取回复。
+6. 调用 POST /quit 前先查 /state。已达目标且有仓时先平仓，再核对净值。/quit 被拒时对局继续。
+7. 查看结算回包及 src/data/reports/HTML Reports/ 中的战报。
 
 用接口数据和自己的分析参赛。对局期间守卫会封存引擎和本地草稿脚本。
 --------------------------------------------------------

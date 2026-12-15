@@ -9,21 +9,21 @@ namespace TokensWatch.Helpers;
 public static class Theme
 {
     // ---- 颜色（与 Python 常量同名同值）----
-    public const string BgHex = "#F3F3F3";
+    public const string BgHex = "#EFF3F8";
     public const string CardHex = "#FFFFFF";
-    public const string BorderHex = "#E1E1E1";
-    public const string TextHex = "#1A1A1A";
-    public const string MutedHex = "#6B6B6B";
-    public const string BlueHex = "#0078D4";
-    public const string GreenHex = "#107C10";
-    public const string RedHex = "#C42B1C";
+    public const string BorderHex = "#DCE3EC";
+    public const string TextHex = "#192536";
+    public const string MutedHex = "#55667B";
+    public const string BlueHex = "#0067B8";
+    public const string GreenHex = "#087349";
+    public const string RedHex = "#BA3025";
     public const string OrangeHex = "#CA5010";
 
     // ---- 事件流分类颜色（对应 _write_rows 的 kind_color）----
-    public const string LogGapHex = "#C42B1C";      // 黑天鹅
+    public const string LogGapHex = "#BA3025";      // 黑天鹅
     public const string LogLiqHex = "#8E562E";      // 流动性枯竭
     public const string LogNewsHex = "#CA5010";     // 随机事件
-    public const string LogTradeHex = "#0078D4";    // 开仓
+    public const string LogTradeHex = "#0067B8";    // 开仓
     public const string LogCloseHex = "#038387";    // 平仓（与开仓异色）
     public const string LogRiskHex = "#A4262C";     // 风险
     public const string LogLoanHex = "#8764B8";     // 借款
@@ -44,9 +44,9 @@ public static class Theme
 
     private static readonly Dictionary<string, string> PairColorMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["AURA/CORE"] = "#0078D4",
-        ["FROST/CORE"] = "#107C10",
-        ["AMBER/CORE"] = "#C42B1C",
+        ["AURA/CORE"] = "#0067B8",
+        ["FROST/CORE"] = "#087349",
+        ["AMBER/CORE"] = "#BA3025",
         ["TIDE/CORE"] = "#8764B8",
         ["LUMEN/CORE"] = "#CA5010",
         ["NEON/CORE"] = "#0F7B6C",

@@ -1,6 +1,8 @@
 """HTML and JSON representations of a finished Tokens Market match."""
 
 import datetime
+from tm_evaluation import evaluate
+from tm_scorecard import STYLE, scorecard
 from html import escape as _html_escape
 
 
@@ -10,6 +12,7 @@ def render_report(self, reason, final_eq, abnormal, *, report_at, duration,
     import re as _re
     m = self._metrics(final_eq)
     fmt = lambda v: "{:,.2f}".format(v)
+    display_trader = str(self.s.get("trader") or "visitor")[:60]
     trader = _re.sub(r"[^\w\u4e00-\u9fa5-]", "", self.s.get("trader", "visitor"))[:60] or "visitor"
     now = datetime.datetime.fromtimestamp(report_at)
     stamp = now.strftime("%Y%m%d-%H%M%S")
@@ -17,6 +20,7 @@ def render_report(self, reason, final_eq, abnormal, *, report_at, duration,
     target = self.s.get("target", target_equity)
     hit = final_eq >= target and self._qualified()
     _residual = len(self.s.get("positions") or [])
+    settled = not abnormal and not _residual and bool((self.s.get("last_settle") or {}).get("settled"))
     if abnormal:
         verdict = "未结算（异常退出）"
         hit = False
@@ -24,6 +28,9 @@ def render_report(self, reason, final_eq, abnormal, *, report_at, duration,
         # 结算没清干净就不许叫「达成 / 未达成」，必须先暴露
         verdict = "结算异常（残留持仓 %d 笔）" % _residual
         hit = False
+    elif not settled:
+        hit = False
+        verdict = "结算异常"
     elif final_eq >= target and not self._qualified():
         verdict = "达成目标但资格无效"
     else:
@@ -33,21 +40,10 @@ def render_report(self, reason, final_eq, abnormal, *, report_at, duration,
                     if _hit_at is not None else "未达成目标"))
     pnl = final_eq - self.s.get("genesis", starter_cash)
     pnl_pct = pnl / self.s["genesis"] * 100 if self.s.get("genesis") else 0.0
-    # 综合评级：收益分档 + 夏普加成 + 回撤惩罚。
-    # 只看收益率会让「高杠杆赌一把」拿到 S，掩盖回撤与波动率信息。
-    _m = self._metrics(final_eq)
-    _shp = float(_m.get("sharpe") or 0.0)
-    _mdd = float(_m.get("mdd") or 0.0)
-    score = (3 if pnl_pct >= 200 else 2 if pnl_pct >= 100
-             else 1 if pnl_pct >= 30 else 0)
-    if _shp >= 1.5:
-        score += 1          # 收益质量好
-    elif _shp < 0:
-        score -= 1          # 波动比收益大，扣一档
-    if _mdd >= 0.5:
-        score -= 1          # 回撤超过一半，扣一档
-    ring = ("S" if score >= 4 else "A" if score >= 3
-            else "B" if score >= 2 else "C" if score >= 1 else "D")
+    evaluation = evaluate(self.s, m, equity=final_eq, hit=hit,
+                          eligible=settled and self._qualified(),
+                          cleared=self._challenge_view()["cleared"])
+    ring, score_html = scorecard(evaluation, zh=True)
     flags = []
     if self.s.get("unnamed"):
         flags.append("未通过启动器启动")
@@ -165,13 +161,15 @@ def render_report(self, reason, final_eq, abnormal, *, report_at, duration,
     _slot_win = float((self.s.get("special") or {}).get("slot_win") or 0.0)
     _slot_paid = float((self.s.get("special") or {}).get("slot_paid") or 0.0)
     # 毛盈亏只保留方向与跳空：把老虎机的下注与返还都剔出去
-    _gross = (float(pnl) + _slip_c + _spread_c + _fees_c + _swap_c
+    _interest = float(self.s["loan"]["interest"])
+    _gross = (float(pnl) + _interest + _slip_c + _spread_c + _fees_c + _swap_c
               - _slot_win + _slot_paid)
     _attr_rows = [
         ("方向与跳空（毛盈亏）", _gross, ""),
         ("· 滑点成本", -_slip_c, "down" if _slip_c > 0 else ""),
         ("· 点差成本", -_spread_c, "down" if _spread_c > 0 else ""),
         ("· 手续费", -_fees_c, "down" if _fees_c > 0 else ""),
+        ("· 贷款利息", -_interest, "down" if _interest else ""),
         ("· 隔夜利息", -_swap_c, "down" if _swap_c > 0 else ""),
         ("· 老虎机投入", -_slot_paid, "down" if _slot_paid > 0 else ""),
         ("老虎机返还", _slot_win, "up" if _slot_win > 0 else ""),
@@ -197,7 +195,7 @@ def render_report(self, reason, final_eq, abnormal, *, report_at, duration,
             % (_cls, _x.get("tick", 0), _tag,
                str(_x.get("text") or "").replace("<", "&lt;").replace(">", "&gt;")))
     body = {
-        "trader": trader,
+        "trader": _html_escape(display_trader),
         "ff_used": "%s 秒" % fmt(_ff_used),
         "ff_remain": "%s 秒" % fmt(max(0.0, ff_total_seconds - _ff_used)),
         "ff_records": _ff_txt,
@@ -219,6 +217,8 @@ def render_report(self, reason, final_eq, abnormal, *, report_at, duration,
         "pnlcls": "up" if pnl >= 0 else "down",
         "pnlpct": "%+.2f" % pnl_pct,
         "ring": ring,
+        "score_html": score_html,
+        "score_css": STYLE,
         "svg": self._curve_svg(m["curves"], last_close=m.get("last_close")),
         "mdd": "%.2f" % (m["mdd"] * 100),
         "sharpe": "%.2f" % m["sharpe"],
@@ -536,6 +536,7 @@ footer {{ color: var(--muted); font-size: 13px; text-align: center; padding-bloc
   th, td {{ padding: 3px 5px; white-space: normal; }}
   th {{ position: static; }}
 }}
+{score_css}
 </style></head><body><div class="wrap">
 <header class="hero">
   <div class="hero-heading">
@@ -561,8 +562,9 @@ footer {{ color: var(--muted); font-size: 13px; text-align: center; padding-bloc
   <div class="card"><div class="k">评级</div><div class="v">{ring}</div></div>
 </div>
 <nav class="toc" aria-label="战报章节">
-  <a href="#equity">权益曲线</a><a href="#p1">关键指标</a><a href="#p2">成本归因</a><a href="#p8">挑战任务</a><a href="#p3">交易明细</a><a href="#p4">借贷账目</a><a href="#p5">草稿纸</a><a href="#p7">场外援助</a><a href="#p6">关键事件</a>
+  <a href="#evaluation">决策评分</a><a href="#equity">权益曲线</a><a href="#p1">关键指标</a><a href="#p2">成本归因</a><a href="#p8">挑战任务</a><a href="#p3">交易明细</a><a href="#p4">借贷账目</a><a href="#p5">草稿纸</a><a href="#p7">场外援助</a><a href="#p6">关键事件</a>
 </nav>
+{score_html}
 <section id="equity"><h2 id="curve-title">权益曲线</h2><div class="curve-view" role="region" aria-labelledby="curve-title" tabindex="0">{svg}</div></section>
 <div class="insights">
 <section id="p1"><h2>关键指标</h2><div class="grid2">
@@ -587,7 +589,7 @@ footer {{ color: var(--muted); font-size: 13px; text-align: center; padding-bloc
 </div>
 <div class="note audit" style="color:{auditcolor}">{auditline}</div></section>
 <section id="p2"><h2>成本归因</h2><div class="kvbox">{attrib}</div>
-<div class="note">净盈亏 = 毛盈亏 − 滑点 − 点差 − 手续费 − 隔夜利息 − 老虎机投入 + 老虎机返还。毛盈亏只含方向判断与跳空冲击，是「不看成本时本该赚/亏多少」——老虎机的任何流水都不会出现在这一行。</div></section>
+<div class="note">净盈亏 = 毛盈亏 − 滑点 − 点差 − 手续费 − 隔夜利息 − 贷款利息 − 老虎机投入 + 老虎机返还。毛盈亏只含方向判断与跳空冲击，是「不看成本时本该赚/亏多少」——老虎机的任何流水都不会出现在这一行。</div></section>
 </div>
 {chalblock}
 <section id="p3"><h2 id="trade-title">交易明细（共 {rowsn} 条）</h2>
@@ -610,13 +612,18 @@ footer {{ color: var(--muted); font-size: 13px; text-align: center; padding-bloc
     _genesis = float(self.s.get("genesis", starter_cash))
     _target = float(self.s.get("target", target_equity))
     summary = {
+        "evaluation": evaluation,
+        "scenario": {"assist": bool(self.s.get("assist_on")), "simulated": self._simulated,
+                     "events": self.s.get("events_on", True),
+                     "slot": self.s["special"]["slot"], "fr": self.s["special"]["fr"],
+                     "tasks": sorted(t["key"] for t in self._challenge_view()["tasks"])},
         "engine_version": engine_version,
         "protocol_version": protocol_version,
         "session_id": self.s.get("session_id", ""),
         "seed": self.s.get("seed"),
         "roll_index": self._roll_index_text()[0],
         "roll_index_locked": self.s.get("roll_index"),
-        "trader": trader,
+        "trader": display_trader,
         "mode": "已开启随机事件" if self.s.get("events_on", True) else "理想情况",
         "reason": reason,
         "finished_at": report_at,
@@ -632,7 +639,9 @@ footer {{ color: var(--muted); font-size: 13px; text-align: center; padding-bloc
         "pnl": round(float(final_eq) - _genesis, 2),
         "pnl_pct": (round((float(final_eq) / _genesis - 1) * 100, 4) if _genesis else 0.0),
         "target": round(_target, 2),
-        "hit_target": bool(float(final_eq) >= _target and self._qualified()),
+        "hit_target": bool(hit),
+        "abnormal": abnormal,
+        "qualified": self._qualified(),
         "max_drawdown_pct": round(float(m["mdd"]) * 100, 4),
         "sharpe": round(float(m["sharpe"]), 4),
         "trades_n": int(m["trades_n"]),
@@ -641,9 +650,11 @@ footer {{ color: var(--muted); font-size: 13px; text-align: center; padding-bloc
         "win_rate_pct": round(float(m["win_rate"]) * 100, 4),
         "fees": round(float(m["fees"]), 2),
         "swap": round(float(m["swap"]), 2),
+        "loan_interest": round(_interest, 2),
+        "gross_market_pnl": round(_gross, 2),
         "slip_cost": round(float(m["slip_cost"]), 2),
         "spread_cost": round(float(m["spread_cost"]), 2),
-        "settled": bool((self.s.get("last_settle") or {}).get("settled", True)),
+        "settled": settled,
         "settle_warnings": list((self.s.get("last_settle") or {}).get("warnings") or []),
         "challenge": self._challenge_view(),
         "audit": self._audit_ledger(),

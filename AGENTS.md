@@ -32,6 +32,8 @@ curl.exe -X POST http://127.0.0.1:8734/roll/stop
 curl.exe http://127.0.0.1:8734/state
 ```
 
+定档后，在第 60 步以内、首次开仓、借款或下注之前，按自己的判断提交一次 POST /plan。填写 max_exposure（入场总名义敞口上限）、max_borrow（累计借款上限）、max_stake（累计投注上限），单位均为 Tokens，并填写 hit_probability（达标概率，0 到 1）。未登记时计划和预测均为零分。 [计分示例](docs/evaluation.md)
+
 ## 交易与结算
 
 参见[接入协议](docs/ai-protocol.md)、[游戏规则](docs/rules.md)和[成本模型](docs/cost-model.md)。`GET /rules` 提供游戏内规则摘要。比赛中用接口数据和自己的分析做决策。草稿用 `POST /scratchpad` 提交，本地草稿脚本在对局中会被封存。

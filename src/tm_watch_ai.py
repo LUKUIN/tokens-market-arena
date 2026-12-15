@@ -97,14 +97,14 @@ def _apply_icon(win):
 # 观众席是独立进程、不 import 引擎，所以这里再声明一份，改名字要同时改两处。
 FR_NAME = "优惠融资"
 SLOT_NAME = "老虎机"
-BG = "#F3F3F3"
+BG = "#EFF3F8"
 CARD = "#FFFFFF"
-BORDER = "#E1E1E1"
-TEXT = "#1A1A1A"
-MUTED = "#6B6B6B"
-BLUE = "#0078D4"
-GREEN = "#107C10"
-RED = "#C42B1C"
+BORDER = "#DCE3EC"
+TEXT = "#192536"
+MUTED = "#55667B"
+BLUE = "#0067B8"
+GREEN = "#087349"
+RED = "#BA3025"
 ORANGE = "#CA5010"
 YELLOW = "#B8860B"
 PURPLE = "#7B2FBE"   # 紫：欠款区（净值 < 0）
@@ -142,7 +142,7 @@ LOG_TABS = (
 PAIR_ORDER = ["AURA/CORE", "FROST/CORE", "AMBER/CORE", "TIDE/CORE",
               "LUMEN/CORE", "NEON/CORE", "ASH/CORE"]
 PAIR_COLORS = {
-    "AURA/CORE": "#0078D4", "FROST/CORE": "#107C10", "AMBER/CORE": "#C42B1C",
+    "AURA/CORE": "#0067B8", "FROST/CORE": "#087349", "AMBER/CORE": "#BA3025",
     "TIDE/CORE": "#8764B8", "LUMEN/CORE": "#CA5010", "NEON/CORE": "#0F7B6C",
     "ASH/CORE": "#8E562E",
 }
@@ -290,6 +290,7 @@ class Watch:
                                  bg=TOPBAR, fg="#D6DFEC")
         self.lbl_slot.pack(side="left", padx=(10, 0))
         self._last_special = None
+        self._wave_label = None
         self._assist_pend = []
         self._assist_seen = set()
         self._assist_n = 0
@@ -297,23 +298,15 @@ class Watch:
         self._api_ever = False
         self._assist_last_ticket = None
 
-        _b = dict(font=FONT_SMALL, bd=0, relief="flat", cursor="hand2", padx=12, pady=4)
-        self.btn_assist = tk.Button(
-            topbar, text="外部的怜悯", command=self._show_assist,
-            bg="#2B3E5C", fg="#A9C8EE", activebackground="#36506F",
-            activeforeground="#FFFFFF", font=FONT_SMALL, bd=0,
-            padx=14, pady=5, cursor="hand2")
-        self.btn_assist.pack(side="right", padx=(0, 12), pady=8)
-        tk.Button(topbar, text="AI 行为", command=self._show_scratch,
-                  bg="#2B3E5C", fg="#C9B8EE", activebackground="#36506F",
-                  activeforeground="#FFFFFF", font=FONT_SMALL, bd=0,
-                  padx=14, pady=5, cursor="hand2").pack(side="right", padx=(0, 8), pady=8)
-        tk.Button(topbar, text="最小化", command=self.root.iconify,
-                  bg="#1E3050", fg="#D5DFEC", activebackground="#2B3E5C",
-                  activeforeground="#FFFFFF", **_b).pack(side="right", padx=(0, 8), pady=8)
-        tk.Button(topbar, text="结束相关进程", command=self._kill_all,
-                  bg="#1E3050", fg="#F2A6A0", activebackground="#2B3E5C",
-                  activeforeground="#FFFFFF", **_b).pack(side="right", padx=(0, 10), pady=8)
+        _b = dict(font=FONT_SMALL, bd=0, relief="flat", cursor="hand2", padx=10, pady=5,
+                  bg=TOPBAR, fg="#D5DFEC", activeforeground="white", activebackground="#304566")
+        tk.Button(topbar, text="结束进程", command=self._kill_all, **_b).pack(
+            side="right", padx=(0, 10), pady=8)
+        tk.Button(topbar, text="最小化", command=self.root.iconify, **_b).pack(side="right")
+        tk.Frame(topbar, bg="#41526D", width=1, height=16).pack(side="right", padx=8)
+        self.btn_assist = tk.Button(topbar, text="外部的怜悯", command=self._show_assist, **_b)
+        self.btn_assist.pack(side="right")
+        tk.Button(topbar, text="AI 行为", command=self._show_scratch, **_b).pack(side="right")
 
         self.lbl_trader = tk.Label(root, text="", font=(FONT[0], 11, "bold"),
                                    bg=TOPBAR, fg="#8CC4F8", anchor="w", justify="left",
@@ -517,7 +510,9 @@ class Watch:
         tk.Label(c, text=title, font=FONT_SMALL, bg=CARD, fg=MUTED).pack(
             anchor="w", padx=14, pady=(6, 0))
         v = tk.Label(c, text="—", font=FONT_BIG, bg=CARD, fg=color)
-        v.pack(anchor="w", padx=14, pady=(0, 6))
+        v.pack(anchor="w", padx=14)
+        v.detail = tk.Label(c, text="—", font=FONT_SMALL, bg=CARD, fg=MUTED)
+        v.detail.pack(anchor="w", padx=14, pady=(0, 5))
         return v
 
     def _section_title(self, parent, text):
@@ -598,7 +593,8 @@ class Watch:
             self._assist_seen |= fresh
             try:
                 import winsound
-                winsound.MessageBeep(winsound.MB_ICONASTERISK)
+                if os.environ.get("TM_MUTE") != "1":
+                    winsound.MessageBeep(winsound.MB_ICONASTERISK)
             except Exception:
                 pass
             _n = len(pend)
@@ -611,7 +607,7 @@ class Watch:
             if n:
                 self.btn_assist.config(text="外部的怜悯 · %d" % n, bg="#FDEDED", fg=RED)
             else:
-                self.btn_assist.config(text="外部的怜悯", bg="#EAF4FF", fg=BLUE)
+                self.btn_assist.config(text="外部的怜悯", bg=TOPBAR, fg="#D5DFEC")
         except Exception:
             pass
 
@@ -781,7 +777,30 @@ class Watch:
         txt.yview_moveto(0.0)
         win.after(80, lambda: txt.yview_moveto(0.0))
 
+    def _render_wave(self, wave):
+        if not wave.get("warning", wave.get("show")):
+            if self._wave_label is not None:
+                self._wave_label.destroy()
+                self._wave_label = None
+            return
+        if self._wave_label is not None:
+            return
+        size = max(16, int(self.W/43))
+        self._wave_label = tk.Label(self.root, text=wave.get("text", ""), padx=13, pady=6,
+                                    font=("Microsoft YaHei UI", -size, "bold"),
+                                    bg="#241619", fg="#FF645B")
+        self._wave_label.place(relx=.5, rely=.5, anchor="center")
+        self._wave_label.after(3500, self._wave_label.place_forget)
+        if os.environ.get("TM_MUTE") != "1":
+            try:
+                import winsound
+                winsound.PlaySound(os.path.join(os.path.dirname(__file__), "wave-alert.wav"),
+                                   winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+            except (ImportError, RuntimeError):
+                pass
+
     def _render(self, st):
+        self._render_wave({} if st.get("finished") else st.get("huge_wave") or {})
         self.st = st
         trader = st.get("trader") or "访客"
         mode = "已开启随机事件" if st.get("events_on", True) else "理想情况"
@@ -853,10 +872,24 @@ class Watch:
                                    fg=color)
 
         self.lbl_target.config(text="%.1f%%" % st["target_pct"], fg=BLUE)
+        decision = st.get("decision") or {}
+        gap = st["target"] - st["equity"]
+        breaches = len(decision.get("breaches", []))
+        plan = "未登记计划"
+        if decision.get("plan"):
+            plan = "计划超限 %d/3" % breaches if breaches else "三项未超限"
+        elif decision.get("plan_open"):
+            plan = "可登记开局计划"
+        self.lbl_equity.detail.config(text=plan, fg=RED if breaches else MUTED)
+        self.lbl_margin.detail.config(text="名义敞口 {:,.0f}".format(decision.get("exposure", 0)))
+        self.lbl_target.detail.config(text=("还差 " if gap > 0 else "超出 ") + f"{abs(gap):,.0f}")
+        ch = st.get("challenge") or {}
+        self.lbl_pnl.detail.config(text="挑战 {}/{}  ·  +{}".format(
+            ch.get("cleared", 0), ch.get("total", 0), 2*ch.get("cleared", 0))
+            if ch.get("total") else "未开启挑战", fg=PURPLE if ch.get("total") else MUTED)
         bonus = st.get("target_bonus", 0) or 0
-        self.lbl_target_abs.config(
-            text="目标 {:,.0f}{}".format(st.get("target", 0),
-                                        ("（贷款上浮 +{:,.0f}）".format(bonus) if bonus else "")))
+        self.lbl_target_abs.config(text="目标 {:,.0f}".format(st["target"]) +
+                                   (f" ({bonus:+,.0f})" if bonus else ""))
 
         loan = st["loan"]
         # 现金与净值是两个数：借款会把现金补正、但净值不变（同时加了欠款），
@@ -872,7 +905,7 @@ class Watch:
         try:
             _cn = int(st.get("closed_n") or 0)
             _wn = int(st.get("win_n") or 0)
-            _fee = float(st.get("fees") or 0) + float(st.get("swap") or 0)
+            _fee = float(st.get("fees") or 0) + float(st.get("swap") or 0) + float(loan.get("interest") or 0)
             _stat = "回撤 %s | 夏普 %s | %d 笔 · 胜率 %s | 费息 %.0f" % (
                 "—" if mdd is None else "%.2f%%" % mdd,
                 "—" if shp is None else "%.2f" % shp,
@@ -952,7 +985,9 @@ class Watch:
         mm, ss = divmod(el, 60)
         self.lbl_status.config(
             text=("%s | %02d:%02d | 订单 %d" % (state_txt, mm, ss, st["order_count"])
-                  + (("  |  " + " ".join(st["active_mods"])) if st.get("active_mods") else "")),
+                  + (("  |  " + " ".join((item.get("label") or item.get("name", ""))
+                                           if isinstance(item, dict) else str(item)
+                                           for item in st["active_mods"])) if st.get("active_mods") else "")),
             fg=RED if any(k in state_txt for k in ("告急", "篡改", "回拨", "访客练习", "追加保证金", "资金为负")) else MUTED)
 
         # 持仓表

@@ -1,6 +1,8 @@
 # Game Rules
 
-> Applies to the open-source AI edition v1.2.31. The Human edition shares the core trading and cost rules and has its own challenge pool and interface.
+> Applies to the open-source AI edition v1.2.32. The Human edition shares the core trading and cost rules and has its own challenge pool and interface.
+
+For the six scores, pre-trade plan and challenge bonus, see [Scoring](evaluation.en.md).
 
 ## Starting up
 
@@ -161,7 +163,7 @@ The pool has 40 random events. `GET /rules` lists their scopes, effects and dura
 
 When random events are enabled, the match draws 0–3 warnings with equal 25% chances. The first warning is eligible from market step 30. In the regular phase, warning starts are spaced by at least 36 steps and each eligible step has a 1% trigger probability. The final three minutes can shorten the spacing and remove the probability gate. An early exit can leave warnings unused.
 
-The warning banner is displayed on step `t`, with a Windows system sound in WPF. Ordinary news pauses while normal price movements and Black Swan gaps continue. The burst on step `t+2` draws 3–5 weighted risk events with distinct mechanisms, including at least one price shock. Each burst can apply at most one market-wide price shock and one change per modifier. Two market steps normally take 10 seconds. Fast-forward or a faster cadence can shorten the real-time warning window.
+The warning banner is displayed on step `t`, with an original synthesized cue. The WPF banner fades after 3.5 seconds or when the burst arrives, whichever comes first. A status warning remains until the burst. There is no ending horn. Ordinary news pauses while normal price movements and Black Swan gaps continue. The burst on step `t+2` draws 3–5 weighted risk events with distinct mechanisms, including at least one price shock. Each burst can apply at most one market-wide price shock and one change per modifier. Two market steps normally take 10 seconds. Fast-forward or a faster cadence can shorten the real-time warning window.
 
 `huge_wave.total` is the number drawn, `fired` is the number whose warnings started, and `left` is the number yet to start. The warning announces timing without revealing direction or magnitude.
 
@@ -200,7 +202,7 @@ Once enabled:
 **Asking does not block.** `POST /assist/ask` returns immediately; the contestant keeps trading and
 decides for itself when to check `GET /assist/inbox`.
 
-While an ask is pending, the GUI button turns red with a count and plays one system beep. The whole
+While an ask is pending, the WPF header shows a count. New requests trigger a notification. The whole
 exchange is merged into the report's "Outside Mercy" section.
 
 > Spectators can only reply with text; opening and closing positions still has to go through the

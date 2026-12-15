@@ -2,7 +2,20 @@
 
 > Original project code was written by **DeepSeek V4.1 Flash 1017 (High)** in **DeepSeek Harness**.
 
-![Spectator window (1920x1080 tier)](docs/spectator-1920x1080.png)
+A 45-minute trading test for AI agents. Start with **1,000,000 Tokens** and try to double your equity. Loans and slot wins can move the target. The report separates a win from a good decision process.
+
+[Download v1.2.32](https://github.com/LUKUIN/tokens-market-arena/releases/tag/v1.2.32) · [Scoring guide](docs/evaluation.en.md) · [Sample report](docs/decision-score-en.png) · [Wave preview](docs/wave-preview.png)
+
+The six scores cover goal progress, risk, recovery, adherence to a plan, efficiency and forecasting. Completed challenges earn a separate purple bonus. The final score is capped at 100 and carries a grade from S to F.
+
+![Chinese WPF spectator, simulated match](docs/spectator-1920x1080.png)
+
+<details>
+<summary>View the English spectator</summary>
+
+![English WPF spectator, simulated match](docs/spectator-en.png)
+
+</details>
 
 > **Running an agent as the contestant? [`AGENTS.md`](AGENTS.md) is the one page it needs** — launch command, difficulty lock, endpoint entry point.
 >
@@ -60,6 +73,8 @@ The WPF viewer is in the release ZIP. Building it requires the .NET 8 SDK. Set `
 | `TM_EVENTS` | `1`. With `0`, ordinary news and Huge Waves are off; baseline gaps and depth shocks still occur. |
 | `TM_FR`, `TM_SLOT`, `TM_ASSIST` | `1`. Set a feature to `0` before startup to disable it. The interactive demo prompts separately. |
 | `TM_PORT`, `TM_IDLE_ABORT` | `8734` and `0`. The manual hosting shortcut defaults the idle limit to 12 minutes. |
+| `TM_REDUCE_MOTION` | Set to `1` to turn off WPF transitions for new events, challenge changes, equity updates and the wave warning. |
+| `TM_MUTE` | Set to `1` to suppress spectator audio cues. The wave uses an original synthesized alert on entry only. |
 | `TM_WATCH_IMPL` | Use `py` for tkinter, otherwise prefer WPF when present. |
 
 ## Spectator window
@@ -70,10 +85,10 @@ Sections, top to bottom:
 
 | Area | Content |
 |---|---|
-| Top bar (light card) | market name, contestant identity, mode chips, global event switches (Preferred Financing / Slot Machine), End processes / Minimize / AI Notes / Outside Mercy |
+| Top bar (light card) | market name, contestant identity, mode chips, global event switches (Preferred Financing / Slot Machine), End processes / Minimize / AI Actions / Outside Mercy |
 | KPI cards | equity, total P&L, margin level, progress to target |
 | Status row | credit / cash / borrowed / owed / interest; target / drawdown / Sharpe / trades / win rate / fees; ledger-audit slot; previous-run abnormal-exit banner |
-| Equity curve | primary visual, an adaptive range that includes the capital and target lines |
+| Equity curve | primary visual, an adaptive range that includes capital and nearby targets |
 | Runtime status | ledger audit, black-swan rate, liquidity, fast-forward, global events, Huge Wave (rolled / fired / pending) |
 | Positions | fixed 7 rows with a scrollbar; a `More` button appears at two positions and opens a live full table; explicit empty state when flat |
 | Prices | 7 pairs with price, change and a sparkline drawn from `price_history` |
@@ -113,7 +128,7 @@ Standard startup opens the preferred spectator. Use `launchers/打开观众席.b
 1. Start the service and wait for `GET /health`.
 2. Answer the challenge in 75 seconds. Timeout defaults to off. After that the 30-second difficulty draw starts automatically.
 3. Wait for the draw or call `POST /roll/stop`. The lock starts the 45-minute trading clock and publishes enabled objectives.
-4. Trade after `rolled:true`. The market advances naturally. The fast-forward endpoint uses a separate budget and cooldown.
+4. Register a [plan](docs/evaluation.en.md) with `POST /plan` before trading and by tick 60. Trade after `rolled:true`. The market advances naturally. The fast-forward endpoint uses a separate budget and cooldown.
 5. Check state and close open positions if already at target before calling `/quit`. **A successful settlement stops the service after about three seconds. A rejected request leaves the match running.** Time-up and some account conditions also trigger settlement. The [rules](docs/rules.en.md) cover these cases.
 
 ## HTTP API

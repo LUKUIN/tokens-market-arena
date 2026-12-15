@@ -22,6 +22,7 @@ import time
 
 from tm_contestant import CONTESTANT_HINT, parse_contestant_id
 from tm_report_renderer import render_report
+from tm_evaluation import observe, plan_open, valid_plan, mark_risk
 from tm_report_store import export_report, read_settlement, settlement_path
 from tm_storage import SessionRecoveryError, atomic_write, json_bytes
 
@@ -421,7 +422,7 @@ def _idle_rule_text():
             % (IDLE_ABORT_MINUTES, "、".join(IDLE_ACTION_LABELS)))
 
 
-ENGINE_VERSION = "1.2.31"
+ENGINE_VERSION = "1.2.32"
 PROTOCOL_VERSION = 1        # Agent 接口协议版本。破坏兼容的变化必须 +1，
                             # 并同步 docs/ai-protocol.md 与 /health 的 protocol 字段。
 
@@ -463,6 +464,7 @@ ROLL_COMBOS = len(GAP_LEVELS) * len(LIQ_LEVELS)   # 25
 GAP_SPREAD_MULT = 3.0     # 跳空 tick 上点差放大倍数（流动性枯竭）
 RESET_COOLDOWN = 30.0     # 手动重开的最小间隔（秒），防止反复刷局
 HISTORY_LEN = 2000
+EQUITY_HISTORY = max(HISTORY_LEN, int(SESSION_MINUTES * 60 * TAIL_SPEED / TICK_SECONDS) + 16)
 # /state 每次下发的点数上限。内部仍保留 HISTORY_LEN 点供复算与报告，
 # 但只把观众席画图用的尾部发出去——整段历史每 300ms 传一次会拖垮轮询。
 STATE_CURVE_POINTS = 900      # 权益曲线：报告用全量，观众席 900 点足够
@@ -554,6 +556,7 @@ def _new_session(seed=None, roll_index=None):
         "genesis": STARTER_CASH,
         "target": TARGET_EQUITY,
         "hit_at_tick": None,      # 首次净值为达到目标的那一 tick；达标后不结束比赛
+        "entry_peak": 0.0,
         "target_bonus": 0.0,
         "trader": trader,
         "unnamed": unnamed,
@@ -835,6 +838,7 @@ class Engine:
                     fresh["unnamed"] = self.s.get("unnamed", True)
                 fresh["resets"] = self.s.get("resets", 0)
                 self._use_session(fresh)
+                self.scratch_clear()
                 self._save()
             self._elapsed_watch = float(self.s.get("elapsed_seen", 0.0))
             if leftover and not readonly:
@@ -877,6 +881,8 @@ class Engine:
         state = json.loads(raw)
         self._verify_snapshot(state)
         has_rng_state = "market_rng_state" in state and "player_rng_state" in state
+        if "entry_peak" not in state:
+            state["legacy_evidence"] = True
         base = _new_session(seed=state.get("seed"))
         for key, value in base.items():
             state.setdefault(key, value)
@@ -1267,6 +1273,7 @@ class Engine:
 
     def _challenge_update(self, open_leverage=None, settling=False):
         """在行情、成功操作和最终清算后检查挑战。"""
+        mark_risk(self.s.setdefault("risk_path", {}), self.s["genesis"], self.equity())
         c = self.s.get("challenge") or {}
         if c.get("stage") != "on":
             return
@@ -1960,6 +1967,7 @@ class Engine:
                 "state": self._signed_snapshot(),
                 "equity": self.equity(),
                 "duration": duration,
+                "notes": self.scratch_read(),
                 "simulated": self._simulated,
             }
             archive = settlement_path(self.home, self.s["session_id"])
@@ -2012,17 +2020,17 @@ class Engine:
         # 外部消费者会看到「equity = -209 万、曲线末点 = 91 万」这种自相矛盾的输出。
         # 补点必须幂等：重复结算或末点已经对齐时不追加。
         _curve = self.s.get("equity_curve")
-        if _curve and abs(float(_curve[-1].get("equity", 0.0)) - float(eq)) > 0.05:
-            _curve.append({"tick": int(self.s.get("tick", 0) or 0),
+        if not _curve or _curve[-1]["equity"] != round(eq, 2):
+            _curve.append({"tick": int(self.s.get("tick", 0) or 0), "settlement": True,
                            "equity": round(float(eq), 2),
                            "margin_level": None})
-            if len(_curve) > HISTORY_LEN:
-                del _curve[:-HISTORY_LEN]
+            if len(_curve) > EQUITY_HISTORY:
+                del _curve[:-EQUITY_HISTORY]
         tgt = self.s.get("target", TARGET_EQUITY)
-        hit = eq >= tgt and self._qualified()
+        hit = eq >= tgt and self._qualified() and not warnings
         borrowed = self.s["loan"]["borrowed"]
         _hit_at = self.s.get("hit_at_tick")
-        verdict = ("达成目标" if hit else
+        verdict = ("结算异常" if warnings else "达成目标" if hit else
                    ("达成目标但资格无效" if eq >= tgt else
                     ("未达成目标（曾于第 %d 分 %d 秒达标，结算前回吐）" % self._hit_clock()
                      if _hit_at is not None else "未达成目标")))
@@ -2128,6 +2136,7 @@ class Engine:
             if manual:
                 # 手动推进与自然推进一致，同样消耗会话时间
                 self.s["created_at"] -= TICK_SECONDS
+            before = round(self._account_notional(), 2)
             self.s["tick"] += 1
             self._advance_prices()
             self._charge_costs()
@@ -2141,10 +2150,12 @@ class Engine:
                 self.s["hit_at_tick"] = self.s["tick"]
                 self._event("净值达到目标 %.0f，比赛继续（想锁定利润请平仓）" % eq, "target")
             ml = self.margin_level()
-            self.s["equity_curve"].append({"tick": self.s["tick"], "equity": round(eq, 2),
+            self.s["equity_curve"].append({"seconds": round(self._elapsed(), 3), "tick": self.s["tick"], "equity": round(eq, 2),
+                                           "before": before, "exposure": round(self._account_notional(), 2),
+                                           "target": round(self.s["target"], 2),
                                            "margin_level": round(ml, 4) if ml is not None else None})
-            if len(self.s["equity_curve"]) > HISTORY_LEN:
-                del self.s["equity_curve"][:-HISTORY_LEN]
+            if len(self.s["equity_curve"]) > EQUITY_HISTORY:
+                del self.s["equity_curve"][:-EQUITY_HISTORY]
             el = self._elapsed()
             self.s["elapsed_seen"] = round(el, 2)
             mark = int(el // 600)
@@ -2369,6 +2380,16 @@ class Engine:
             self._assist_push("human", "（驳回）", ticket=ticket, kind="reject")
             return {"ok": True, "ticket": ticket}
 
+    @_trade_transaction
+    @_writing
+    def submit_plan(self, values):
+        if not plan_open(self.s):
+            return {"ok": False, "error": "计划已锁定或不在登记时段", "code": "plan_locked"}
+        if not valid_plan(values):
+            return {"ok": False, "error": "请按 /rules 填写三项非负额度和 0 到 1 的概率", "code": "invalid_plan"}
+        self.s["plan"] = dict(values, tick=self.s["tick"])
+        return {"ok": True, "plan": dict(self.s["plan"])}
+
     @_writing
     def scratch_append(self, text):
         """草稿纸：记录决策思路与对策。可选，用不用由玩家决定。"""
@@ -2399,6 +2420,8 @@ class Engine:
             return 0
 
     def scratch_read(self):
+        if hasattr(self, "_archived_notes"):
+            return deepcopy(self._archived_notes)
         out = []
         try:
             with open(self._scratch_path(), encoding="utf-8") as f:
@@ -2641,6 +2664,8 @@ class Engine:
             rec = {"tick": self.s["tick"], "stake": round(stake, 2), "mult": mult,
                    "payout": round(payout, 2), "bump_pct": round(bump_pct * 100, 2),
                    "bump": round(bump, 2)}
+            sp.setdefault("slot_target", sum(row["bump"] for row in sp.get("slot_history", [])))
+            sp["slot_target"] += bump
             sp.setdefault("slot_history", []).append(rec)
             if payout > 0:
                 self._event("【老虎机】投入 %.0f → %d 倍中奖，返还 %.0f；目标上浮 %+.2f%%（%+.0f）→ 新目标 %.0f"
@@ -2891,6 +2916,7 @@ class Engine:
             else:
                 self._event("开仓 %s %s %.0f 手 @%.4f（%d 倍杠杆，占用保证金 %.0f）" % (
                     pair, side, lots, fill, leverage, margin), "open")
+            self.s["entry_peak"] = max(self.s.get("entry_peak", 0), round(self._account_notional(), 2))
             self._challenge_update(open_leverage=leverage)
             self._save()
             return {"ok": True, "position": pos, "state": self._state_light()}
@@ -2986,15 +3012,18 @@ class Engine:
         curve = list(self.s.get("equity_curve", []))
         # 结算发生在最后一次 tick 之后（平仓 + 还贷），必须把最终权益补成曲线末点，
         # 否则报告会漏掉最后的崩盘——曾出现曲线停在 92 万、报告写 -129 万的情况
-        if final_eq is not None and curve:
-            if abs(float(curve[-1]["equity"]) - float(final_eq)) > 0.05:
-                curve.append({"tick": self.s.get("tick", 0), "equity": round(float(final_eq), 2)})
-        eqs = [c["equity"] for c in curve] or [self.equity()]
-        peak, mdd = eqs[0], 0.0
-        for v in eqs:
-            peak = max(peak, v)
-            if peak > 0:
-                mdd = max(mdd, (peak - v) / peak)
+        current = round(self.equity() if final_eq is None else final_eq, 2)
+        if not curve or curve[-1]["equity"] != current:
+            curve.append({"tick": self.s["tick"], "equity": current})
+        eqs = [self.s["genesis"]] + [c["equity"] for c in curve]
+        risk = dict(self.s.get("risk_path", {}))
+        if not risk or self.s.get("legacy_evidence"):
+            risk = {}
+            for v in eqs:
+                mark_risk(risk, eqs[0], v)
+        else:
+            mark_risk(risk, eqs[0], current)
+        mdd = risk["mdd"]
         rets = []
         for i in range(1, len(eqs)):
             if eqs[i - 1] > 0:
@@ -3011,7 +3040,8 @@ class Engine:
         gains = [t.get("pnl", 0) for t in closes if t.get("pnl", 0) > 0]
         losses = [t.get("pnl", 0) for t in closes if t.get("pnl", 0) < 0]
         return {
-            "curves": curve, "start": eqs[0], "peak": max(eqs), "low": min(eqs),
+            "curves": curve, "start": eqs[0], "peak": risk["peak"], "low": risk["low"],
+            "risk_path": risk,
             "last_close": ({"tick": closes[-1].get("tick"), "pair": closes[-1].get("pair"),
                             "pnl": round(closes[-1].get("pnl", 0.0), 2)} if closes else None),
             "end": eqs[-1], "mdd": mdd, "sharpe": sharpe,
@@ -3259,6 +3289,7 @@ class Engine:
         view._simulated = record["simulated"]
         view._elapsed_watch = float(snapshot.get("elapsed_seen", 0))
         view._use_session(snapshot)
+        view._archived_notes = record.get("notes", [])
         return view._write_report(snapshot["last_settle"]["reason"], record["equity"],
                                   report_at=snapshot["last_settle"]["at"], duration=record["duration"])
 
@@ -3411,6 +3442,7 @@ class Engine:
                 "pnl_pct": round((eq / self.s["genesis"] - 1) * 100, 2),
                 "target": round(target, 2),
                 "target_pct": round(eq / target * 100, 2),
+                "decision": observe(self.s, eq, self._account_notional()),
                 "hit_at_tick": self.s.get("hit_at_tick"),
                 "hit_at_clock": ("%d:%02d" % self._hit_clock()
                                  if self.s.get("hit_at_tick") is not None else None),
@@ -3449,6 +3481,8 @@ class Engine:
                 "storage_recovery": self.s.get("storage_recovery"),
                 "resets": self.s.get("resets", 0),
                 "max_drawdown": round(_m["mdd"] * 100, 2),
+                "peak_equity": round(_m["peak"], 2),
+                "low_equity": round(_m["low"], 2),
                 "sharpe": round(_m["sharpe"], 2),
                 "positions": positions,
                 "prices": {s: {"price": px[s], "name": PAIR_NAMES[s],
@@ -3492,6 +3526,7 @@ class Engine:
                 # 所以观众席不会因为轮询间隔错过它，也不会重复播放。
                 "huge_wave": {
                     "show": int(self.s["tick"]) == int(self.s.get("huge_wave_show_tick", -1)),
+                    "warning": self.s["tick"] < int(self.s.get("huge_wave_warn_until") or 0),
                     # 本局一共掷到几次：余量只减、已触发只增，两者之和恒等于开局掷出的总数
                     "total": int(self.s.get("huge_wave_left") or 0) + int(self.s.get("huge_wave_fired") or 0),
                     "left": int(self.s.get("huge_wave_left") or 0),
@@ -3505,6 +3540,13 @@ class Engine:
 
     def rules(self):
         return {
+            "POST /plan": {
+                "window": "定档后至第60步，首次开仓、借款或投注前限一次。额度单位为 Tokens。",
+                "max_exposure": "每次开仓或加仓后全账户总名义敞口上限",
+                "max_borrow": "累计借入上限",
+                "max_stake": "累计投注上限",
+                "hit_probability": "预测最终达标概率，0 到 1",
+            },
             "名称": "Tokens 交易市场",
             "资金单位": "Tokens",
             "初始资金": STARTER_CASH,

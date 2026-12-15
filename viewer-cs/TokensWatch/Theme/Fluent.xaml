@@ -6,14 +6,14 @@
     <FontFamily x:Key="MonoFont">Consolas</FontFamily>
 
     <!-- ============ 配色（与 Helpers/Theme.cs、Python 常量同源） ============ -->
-    <SolidColorBrush x:Key="Bg" Color="#F3F3F3" />
+    <SolidColorBrush x:Key="Bg" Color="#EFF3F8" />
     <SolidColorBrush x:Key="Card" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="Line" Color="#E1E1E1" />
-    <SolidColorBrush x:Key="Ink" Color="#1A1A1A" />
-    <SolidColorBrush x:Key="Muted" Color="#6B6B6B" />
-    <SolidColorBrush x:Key="Accent" Color="#0078D4" />
-    <SolidColorBrush x:Key="Good" Color="#107C10" />
-    <SolidColorBrush x:Key="Bad" Color="#C42B1C" />
+    <SolidColorBrush x:Key="Line" Color="#DCE3EC" />
+    <SolidColorBrush x:Key="Ink" Color="#192536" />
+    <SolidColorBrush x:Key="Muted" Color="#55667B" />
+    <SolidColorBrush x:Key="Accent" Color="#0067B8" />
+    <SolidColorBrush x:Key="Good" Color="#087349" />
+    <SolidColorBrush x:Key="Bad" Color="#BA3025" />
     <SolidColorBrush x:Key="Warn" Color="#CA5010" />
 
     <!-- ============ 卡片 ============ -->
@@ -21,7 +21,7 @@
         <Setter Property="Background" Value="{StaticResource Card}" />
         <Setter Property="BorderBrush" Value="{StaticResource Line}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="CornerRadius" Value="10" />
         <Setter Property="Padding" Value="16" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
@@ -29,7 +29,6 @@
     <!-- ============ 文本 ============ -->
     <Style TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
-        <Setter Property="Foreground" Value="{StaticResource Ink}" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
         <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
     </Style>
@@ -48,7 +47,7 @@
 
     <Style x:Key="SectionTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource Ink}" />
     </Style>
@@ -162,4 +161,15 @@
         <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
     </Style>
 
+    <Style x:Key="Command" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{StaticResource Muted}" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="10,0" />
+    </Style>
+    <Style x:Key="CommandIcon" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
 </ResourceDictionary>

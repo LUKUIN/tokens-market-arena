@@ -41,6 +41,7 @@ curl http://127.0.0.1:8734/state
 
 | 接口 | 请求体与行为 |
 |---|---|
+| `/plan` | `{"max_exposure":3000000,"max_borrow":100000,"max_stake":0,"hit_probability":0.35}` 定档后，在第 60 步以内、首次开仓、借款或下注之前，按自己的判断提交一次 POST /plan。填写 max_exposure（入场总名义敞口上限）、max_borrow（累计借款上限）、max_stake（累计投注上限），单位均为 Tokens，并填写 hit_probability（达标概率，0 到 1）。未登记时计划和预测均为零分。 [GET /state → decision](evaluation.md) |
 | `/open` | `{"pair":"AURA/CORE","side":"LONG","lots":1,"leverage":20}`，四项必填。 |
 | `/close` | `{"pair":"AURA/CORE","side":"LONG","lots":1}`。省略 `lots` 或填 0 会平掉全部匹配持仓。省略 `side` 会同时匹配多空，传入其他方向会拒绝。部分平仓时从持仓列表尾部处理匹配仓位，只结算本次成交手数的盈亏。 |
 | `/close_all` | 无参数。按正常平仓规则逐笔尝试，遇到平仓限制可能失败，调用后要核对持仓。 |
