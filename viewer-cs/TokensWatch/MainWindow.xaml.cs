@@ -120,28 +120,34 @@ public partial class MainWindow : Window
     private bool _closing;
     private bool _busy;
 
-    // ---------- Huge Wave warning ----------
-    // The engine raises huge_wave.show for the warning tick only and drops it on the next
-    // one. Keying on the tick number prevents two things:
-    //   1) the same warning being read on two consecutive polls (which would replay the
-    //      sound) when polling is slower than the tick clock;
-    //   2) a replay after the window is minimised and restored and the UI is rebuilt.
-        private bool _hugeWaveShowLatch;   // last rendered show value, used to detect the rising edge
+    private bool _hugeWaveShowLatch;
+    private readonly DispatcherTimer _waveTimer = new() { Interval = TimeSpan.FromMilliseconds(3500) };
 
-    // The two exit-animation durations in milliseconds; change them only here.
-    // Reference: the PvZ original scales its text in 200 ms (12 frames at 60 fps), but that is an 800x600 screen;
-    // on a 1920-wide spectator it reads as rushed, so feedback moved it to 620/260.
-    private const int HugeWaveScaleMs = 620;
-    private const int HugeWaveFadeMs = 260;
+    private static bool Motion => SystemParameters.ClientAreaAnimation &&
+        Environment.GetEnvironmentVariable("TM_REDUCE_MOTION") != "1";
+    private static bool Muted => Environment.GetEnvironmentVariable("TM_MUTE") == "1";
+    private SoundPlayer? _waveSound;
+    private readonly Dictionary<string, string> _challengeStates = new();
+    private string? _taskSignature;
 
-    private DispatcherTimer? _hugeWaveTimer;
-
+    private static void Arrive(FrameworkElement row)
+    {
+        if (!Motion) return;
+        var move = new TranslateTransform();
+        row.RenderTransform = move;
+        var fade = new DoubleAnimation(.25, 1, TimeSpan.FromMilliseconds(185)) { FillBehavior = FillBehavior.Stop };
+        var slide = new DoubleAnimation(-7, 0, TimeSpan.FromMilliseconds(240))
+            { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop };
+        row.BeginAnimation(OpacityProperty, fade);
+        move.BeginAnimation(TranslateTransform.YProperty, slide);
+    }
 
     public MainWindow()
     {
         InitializeComponent();
         DisplayProfile.Configure(this, MainLayout, ApplyDisplayLayout);
 
+        _waveTimer.Tick += (_, _) => HideHugeWave();
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(PollMs) };
         // async void is the one place a WPF exception escapes the Task boundary; keep it
         // inside so it never reaches the global handler and turns into a hard exit.
@@ -164,6 +170,8 @@ public partial class MainWindow : Window
         {
             _uiTimer.Stop();
             _assistTimer.Stop();
+            _waveTimer.Stop();
+            _waveSound?.Dispose();
             _client.Dispose();
         };
     }
@@ -232,7 +240,7 @@ public partial class MainWindow : Window
 
                 // Mirrors Python lines 584-594: a new ask rings the chime and raises the popup.
                 // Without this, a player busy elsewhere misses the ask window entirely.
-                System.Media.SystemSounds.Asterisk.Play();
+                if (!Muted) System.Media.SystemSounds.Asterisk.Play();
 
                 string cn = n switch { 1 => "one", 2 => "two", 3 => "three", _ => n.ToString() };
                 MessageBox.Show(
@@ -243,9 +251,8 @@ public partial class MainWindow : Window
                     MessageBoxImage.Warning);
             }
 
-            BtnAssist.Content = n > 0 ? $"Outside Mercy · {n}" : "Outside Mercy";
-            BtnAssist.Background = n > 0 ? Theme.Brush("#FDEDED") : Theme.Blue;
-            BtnAssist.Foreground = n > 0 ? Theme.Red : Brushes.White;
+            PendingCount.Text = n.ToString(CultureInfo.CurrentCulture);
+            PendingBadge.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
         catch
         {
@@ -280,7 +287,8 @@ public partial class MainWindow : Window
         TxtEquity.Text = st.Equity.ToString("N0", CultureInfo.CurrentCulture);
         TxtEquity.Foreground = st.Equity >= 1_000_000 ? Theme.Green : Theme.Red;
 
-        TxtPnl.Text = $"{st.Pnl:+#,0;-#,0;0} ({st.PnlPct:+0.00;-0.00;0.00}%)";
+        TxtPnl.Text = $"{st.Pnl:+#,0;-#,0;0}";
+        TxtReturn.Text = $"Return {st.PnlPct:+0.00;-0.00;0.00}%";
         TxtPnl.Foreground = st.Pnl >= 0 ? Theme.Green : Theme.Red;
 
         if (st.MarginLevel is { } ml)
@@ -294,6 +302,7 @@ public partial class MainWindow : Window
             TxtMargin.Foreground = Theme.Muted;
         }
 
+        RenderDecision(st);
         TxtTargetPct.Text = st.TargetPct.ToString("0.0", CultureInfo.CurrentCulture) + "%";
         TxtTargetPct.Foreground = st.TargetPct >= 100 ? Theme.Green : Theme.Blue;
 
@@ -304,7 +313,7 @@ public partial class MainWindow : Window
             ? $"Available — | Cash {st.Balance:N0}"
             : $"Available {loan.Limit:N0} | Cash {st.Balance:N0} | Borrowed {st.TotalBorrowed:N0} | " +
               $"Debt {loan.Balance:N0} | Interest {loan.Interest:N0} | {rateTxt}";
-        TxtFunds.Foreground = st.TotalBorrowed > 0 ? Theme.Red : Theme.Blue;
+        TxtFunds.Foreground = st.Balance < 0 ? Theme.Red : Theme.Ink;
 
         // ---------- Status text ----------
         string stateTxt = "Trading normally";
@@ -354,10 +363,10 @@ public partial class MainWindow : Window
         string pf = st.ProfitFactor is { } pfv
             ? pfv.ToString("0.00", CultureInfo.CurrentCulture)
             : (st.ClosedN > 0 && st.WinN == st.ClosedN ? "∞" : "—");
-        double fee = st.Fees + st.Swap;
+        double fee = st.Fees + st.Swap + (loan?.Interest ?? 0);
 
         TxtStats.Text = $"Target {st.Target:N0}" +
-                        (st.TargetBonus > 0 ? $" (loan uplift +{st.TargetBonus:N0})" : "") +
+                        (st.TargetBonus != 0 ? $" (change {st.TargetBonus:+#,0;-#,0;0})" : "") +
                         $" | Drawdown {mddTxt} | Sharpe {shp} | {st.ClosedN} trades · profit factor {pf} | fees {fee:N0}";
 
         // ---------- Fast forward ----------
@@ -389,7 +398,8 @@ public partial class MainWindow : Window
         TxtGap.Text = $"{st.GapLevel ?? "—"} ({gapPct}/tick)";
 
         string liqPct = st.LiqLevel is not null && Theme.LiqPct.TryGetValue(st.LiqLevel, out var lp) ? lp : "?";
-        TxtLiq.Text = $"{st.LiqLevel ?? "—"} ({liqPct} round-trip)";
+        TxtLiq.Text = $"{st.LiqLevel ?? "—"} ({liqPct})";
+        TxtLiq.ToolTip = $"Round trip {liqPct}";
 
         TxtFf.Text = st.Ff is null ? "—" : FmtFf(st.Ff.Remain);
         var specialNames = new List<string>();
@@ -410,6 +420,8 @@ public partial class MainWindow : Window
                 if (p.Equity < trough) trough = p.Equity;
             }
 
+            peak = st.PeakEquity ?? peak;
+            trough = st.LowEquity ?? trough;
             TxtPeak.Text = peak.ToString("N0", CultureInfo.CurrentCulture);
             TxtPeak.Foreground = peak >= 1_000_000 ? Theme.Green : Theme.Red;
 
@@ -424,15 +436,16 @@ public partial class MainWindow : Window
             TxtTrough.Foreground = Theme.Muted;
         }
 
-        TxtRisk.Text = $"{mddTxt}|{shp}";
+        TxtRisk.Text = $"{mddTxt}  ·  {shp}";
 
         var hwi = st.HugeWave;
-        TxtHugeWave.Text = hwi is null
+        TxtHugeWave.Foreground = _hugeWaveShowLatch ? Theme.Red : Theme.Ink;
+        TxtHugeWave.Text = _hugeWaveShowLatch ? "Warning active" : hwi is null
             ? "—"
             : string.Format("Total {0} | fired {1} | pending {2}", hwi.Total, hwi.Fired, hwi.Left);
 
         // ---------- Curve ----------
-        ChartEquity.SetData(st.EquityCurve, baseLine: 1_000_000, target: st.Target);
+        ChartEquity.SetData(st.EquityCurve, baseLine: 1_000_000, target: st.Target, animate: Motion);
 
         // ---------- Positions ----------
         RenderPositions(st);
@@ -445,6 +458,22 @@ public partial class MainWindow : Window
 
         // ---------- Child windows follow the main loop ----------
         RefreshHoldPanel();
+    }
+
+    private void RenderDecision(WatchState st)
+    {
+        var gap = st.Target - st.Equity;
+        TxtGapValue.Text = gap > 0 ? $"Gap {gap:N0}" : $"Above {-gap:N0}";
+        var d = st.Decision;
+        TxtExposure.Text = d is null ? "—" : $"Exposure {d.Exposure:N0}";
+        TxtPlanStatus.Text = d?.Plan is null
+            ? (d?.PlanOpen == true ? "Plan registration open" : "No plan")
+            : d.Breaches.Count > 0 ? $"Caps exceeded {d.Breaches.Count}/3" : "Within all three caps";
+        TxtPlanStatus.Foreground = d?.Breaches.Count > 0 ? Theme.Red : Theme.Muted;
+        TxtPlanStatus.ToolTip = d?.Plan is { } p
+            ? $"Entry cap {p["max_exposure"]:N0} · Loans {p["max_borrow"]:N0} · Stakes {p["max_stake"]:N0}\nWin forecast {p["hit_probability"]:P0}" : null;
+        TxtGapValue.ToolTip = d is null ? null :
+            $"Loan shift {d.LoanTarget:N2} · Slot shift {d.SlotTarget:N2}\nGap change from slots {d.SlotGap:+#,0.00;-#,0.00;0}";
     }
 
     private void RenderPositions(WatchState st)
@@ -668,21 +697,16 @@ public partial class MainWindow : Window
 
     private void AppendEvents(WatchState st)
     {
-        bool added = false;
+        var incoming = new HashSet<GameEvent>();
+        bool initial = _logEvents.Count == 0;
         foreach (var e in st.Events)
         {
-            var key = (e.Tick, e.Text ?? "");
-            if (!_logSeen.Add(key)) continue;
+            if (!_logSeen.Add((e.Tick, e.Text ?? ""))) continue;
             _logEvents.Add(e);
-            added = true;
+            incoming.Add(e);
         }
-
-        if (!added) return;
-
-        // Never truncate: the activity feed must scroll back to the very first entry. The renderer is already virtualized,
-        // and the right column only draws the latest 30 entries, so keeping the full list in memory costs nothing.
-
-        RenderLogFeed();
+        if (incoming.Count == 0) return;
+        RenderLogFeed(initial ? null : incoming);
         _logWindow?.AppendAll(_logEvents);
     }
 
@@ -707,48 +731,52 @@ public partial class MainWindow : Window
     private void RenderHugeWave(WatchState st)
     {
         var hw = st.HugeWave;
-        if (hw is null) return;          // older engine without the field: treat as no warning
-
-        // Only act on the tick that should raise the banner. Dismissal is owned by the
-        // 10 s timer started in ShowHugeWave, not by show flipping back -- otherwise the
-        // next tick (5 s later) would cut the set piece in half while the sound is still playing.
-        // Play on the RISING EDGE of show only. The engine nominally raises show for a
-        // single tick, but a data source that keeps show=true across two consecutive
-        // ticks made the old per-tick de-duplication play the banner twice (observed on
-        // real data). A boolean latch is independent of tick numbering and cannot misfire.
-        bool rising = hw.Show && !_hugeWaveShowLatch;
-        _hugeWaveShowLatch = hw.Show;
-        if (!rising) return;
-
-        ShowHugeWave(string.IsNullOrWhiteSpace(hw.Text)
-            ? "A HUGE WAVE OF VOLATILITY IS APPROACHING!" : hw.Text);
+        bool active = hw != null && (hw.Warning ?? hw.Show) && !st.Finished;
+        if (active == _hugeWaveShowLatch) return;
+        _hugeWaveShowLatch = active;
+        if (active) ShowHugeWave(hw!.Text);
+        else HideHugeWave();
     }
 
-
-    /// <summary>
-    /// Challenge card. Four stages:
-    ///   none -- not rolled yet, shown as not enabled;
-    ///   ask  -- waiting for the contestant, candidates listed with a countdown;
-    ///   on   -- enabled, each row shows check / cross / dot;
-    ///   off  -- the contestant declined.
-    /// The engine owns judging; this only draws what it reports.
-    /// </summary>
     private void RenderChallenge(WatchState st)
     {
         var ch = st.Challenge;
-        ChallengeList.Children.Clear();
+
 
         string stage = ch?.Stage ?? "none";
         if (ch is null || (stage != "ask" && stage != "on"))
         {
+            ChallengeList.Children.Clear();
+            _taskSignature = null;
+            _challengeStates.Clear();
             TxtChallengeHint.Text = "The contestant did not enable challenge tasks";
             TxtChallengeHint.Visibility = Visibility.Visible;
             TxtChallengeCount.Text = "";
             return;
         }
 
-        foreach (var t in ch.Tasks)
-            ChallengeList.Children.Add(BuildChallengeRow(t));
+        var signature = string.Join("|", ch.Tasks.Select(t => $"{t.Key}/{t.Status}/{t.Note}/{t.Desc}"));
+        if (signature != _taskSignature)
+        {
+            _taskSignature = signature;
+            ChallengeList.Children.Clear();
+            foreach (var task in ch.Tasks)
+            {
+                var row = (Grid)BuildChallengeRow(task);
+                if (Motion && _challengeStates.TryGetValue(task.Key, out var old) && old != task.Status)
+                {
+                    Arrive(row);
+                    var brush = new SolidColorBrush(Colors.Transparent);
+                    row.Background = brush;
+                    Color from = task.Status == "done" ? Color.FromRgb(198, 243, 222) : Color.FromRgb(255, 216, 207);
+                    brush.BeginAnimation(SolidColorBrush.ColorProperty,
+                        new ColorAnimation(from, Colors.Transparent, TimeSpan.FromMilliseconds(850))
+                            { FillBehavior = FillBehavior.Stop });
+                }
+                _challengeStates[task.Key] = task.Status;
+                ChallengeList.Children.Add(row);
+            }
+        }
 
         if (stage == "ask")
         {
@@ -766,7 +794,7 @@ public partial class MainWindow : Window
         else
         {
             TxtChallengeHint.Visibility = Visibility.Collapsed;
-            TxtChallengeCount.Text = string.Format("{0}/{1} cleared", ch.Cleared, ch.Total);
+            TxtChallengeCount.Text = $"{ch.Cleared}/{ch.Total}   ·   Bonus +{2 * ch.Cleared}";
         }
     }
 
@@ -838,73 +866,51 @@ public partial class MainWindow : Window
 
     private void ShowHugeWave(string text)
     {
-        // Outline layer and body must carry identical text, or the two layers ghost apart.
-        HugeWaveText.Text = text;
-        HugeWaveOutline.Text = text;
+        WaveText.SetText(text);
+        HugeWaveBanner.Width = Math.Min(1400, MainLayout.ActualWidth * .72);
         HugeWaveLayer.Visibility = Visibility.Visible;
-
-        // ---- Entrance: uniform scale-down + fade-in ----
-        // Starts at 1.55x and settles at 1.0; durations come from the HugeWaveScaleMs / HugeWaveFadeMs constants.
-        // Numbers measured frame by frame from the original footage: appears 34.083s,
-        // settles 34.283s (12 frames at 60 fps), peak width ~1.5x, bottom edge y=354 fixed.
-        // in about 400 ms. ScaleX and ScaleY move together, so glyphs are never squashed.
-        var easeOut = new CubicEase { EasingMode = EasingMode.EaseOut };
-
-        HugeWaveBanner.BeginAnimation(UIElement.OpacityProperty,
-            new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(HugeWaveFadeMs)) { EasingFunction = easeOut });
-
-        HugeWaveScale.BeginAnimation(ScaleTransform.ScaleXProperty,
-            new DoubleAnimation(1.55, 1.0, TimeSpan.FromMilliseconds(HugeWaveScaleMs)) { EasingFunction = easeOut });
-
-        HugeWaveScale.BeginAnimation(ScaleTransform.ScaleYProperty,
-            new DoubleAnimation(1.55, 1.0, TimeSpan.FromMilliseconds(HugeWaveScaleMs)) { EasingFunction = easeOut });
-
-        PlayHugeWaveSound();
-
-        // The original clears the banner at mHugeWaveCountDown == 0. Mapped to this engine
-        // that is exactly one hold: HUGE_WAVE_WARN_TICKS = 2 ticks = 10 s, which covers
-        _hugeWaveTimer?.Stop();
-        _hugeWaveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
-        _hugeWaveTimer.Tick += (_, _) =>
+        _waveTimer.Start();
+        HugeWaveBanner.BeginAnimation(OpacityProperty, null);
+        HugeWaveBanner.Opacity = 1;
+        if (Motion)
         {
-            _hugeWaveTimer?.Stop();
-            HideHugeWave();
-        };
-        _hugeWaveTimer.Start();
+            var scale = new DoubleAnimation(1.24, 1.0, TimeSpan.FromMilliseconds(330))
+                { EasingFunction = new BackEase { Amplitude = .28, EasingMode = EasingMode.EaseOut },
+                  FillBehavior = FillBehavior.Stop };
+            HugeWaveScale.BeginAnimation(ScaleTransform.ScaleXProperty, scale);
+            HugeWaveScale.BeginAnimation(ScaleTransform.ScaleYProperty, scale);
+            HugeWaveBanner.BeginAnimation(OpacityProperty,
+                new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(135)));
+        }
+        if (Muted) return;
+        try
+        {
+            if (_waveSound == null)
+            {
+                var resource = Application.GetResourceStream(new Uri("/TokensWatch;component/wave-alert.wav", UriKind.Relative));
+                if (resource == null) return;
+                _waveSound = new SoundPlayer(resource.Stream);
+                _waveSound.Load();
+            }
+            _waveSound.Play();
+        }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
     }
 
     private void HideHugeWave()
     {
-        // Exit is animated too: fade out, no hard cut.
-        var fade = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(220));
+        _waveTimer.Stop();
+        if (HugeWaveLayer.Visibility != Visibility.Visible) return;
+        if (!Motion) { HugeWaveLayer.Visibility = Visibility.Collapsed; return; }
+        var fade = new DoubleAnimation(HugeWaveBanner.Opacity, 0.0, TimeSpan.FromMilliseconds(220));
         fade.Completed += (_, _) =>
         {
-            HugeWaveLayer.Visibility = Visibility.Collapsed;
-            // Reset so the next entrance starts from 1.55x / transparent again; without this
-            // the second warning would appear instantly with no animation at all.
-            HugeWaveBanner.BeginAnimation(UIElement.OpacityProperty, null);
-            HugeWaveBanner.Opacity = 0;
-            HugeWaveScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            HugeWaveScale.ScaleX = 1.55;
-            HugeWaveScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-            HugeWaveScale.ScaleY = 1.55;
+            if (!_waveTimer.IsEnabled) HugeWaveLayer.Visibility = Visibility.Collapsed;
         };
-        HugeWaveBanner.BeginAnimation(UIElement.OpacityProperty, fade);
+        HugeWaveBanner.BeginAnimation(OpacityProperty, fade);
     }
 
-    private static void PlayHugeWaveSound()
-    {
-        try
-        {
-            SystemSounds.Exclamation.Play();
-        }
-        catch
-        {
-            // The banner is still visible when Windows audio is unavailable.
-        }
-    }
-
-    private void RenderLogFeed()
+    private void RenderLogFeed(HashSet<GameEvent>? incoming = null)
     {
         LogFeed.Children.Clear();
 
@@ -915,7 +921,7 @@ public partial class MainWindow : Window
         for (int i = rows.Count - 1; i >= 0 && LogFeed.Children.Count < 30; i--)
         {
             var e = rows[i];
-            LogFeed.Children.Add(new TextBlock
+            var line = new TextBlock
             {
                 Text = $"[t{e.Tick}] {e.Text}",
                 FontSize = 14,
@@ -923,7 +929,9 @@ public partial class MainWindow : Window
                 Foreground = Theme.Brush(EventKind.ColorHex(e)),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 3, 0, 3),
-            });
+            };
+            LogFeed.Children.Add(line);
+            if (LogFeed.Children.Count <= 3 && incoming?.Contains(e) == true) Arrive(line);
         }
 
         if (LogFeed.Children.Count == 0)

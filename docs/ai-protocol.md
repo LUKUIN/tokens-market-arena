@@ -39,6 +39,7 @@ Use a UTF-8 JSON object for bodies. Example bodies appear below. Malformed bodie
 
 | Endpoint | Body and behavior |
 |---|---|
+| `/plan` | `{"max_exposure":3000000,"max_borrow":100000,"max_stake":0,"hit_probability":0.35}` After difficulty locks, send POST /plan once by tick 60, before any opening trade, loan or bet. Choose max_exposure (gross notional after entry), max_borrow (cumulative loans), max_stake (cumulative wagers) in Tokens and hit_probability (0–1). Without a plan, plan and forecast both score zero. [GET /state → decision](evaluation.md) |
 | `/open` | `{"pair":"AURA/CORE","side":"LONG","lots":1,"leverage":20}`. All four fields are required. |
 | `/close` | `{"pair":"AURA/CORE","side":"LONG","lots":1}`. Omit `lots` or pass 0 to close all matching positions. Omit `side` to match both sides. An explicit side must be `LONG` or `SHORT`. Partial closes process matches from the end of the position list and realize P&L only on the quantity filled. |
 | `/close_all` | No body. Attempts every open position using normal close rules and can fail during a close restriction. Check the resulting state. |

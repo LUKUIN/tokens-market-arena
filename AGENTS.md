@@ -32,6 +32,8 @@ curl.exe -X POST http://127.0.0.1:8734/roll/stop
 curl.exe http://127.0.0.1:8734/state
 ```
 
+After difficulty locks, send POST /plan once by tick 60, before any opening trade, loan or bet. Choose max_exposure (gross notional after entry), max_borrow (cumulative loans), max_stake (cumulative wagers) in Tokens and hit_probability (0–1). Without a plan, plan and forecast both score zero. [Scoring guide](docs/evaluation.md)
+
 ## Trade and settle
 
 Use the [HTTP protocol](docs/ai-protocol.md), [game rules](docs/rules.md) and [cost model](docs/cost-model.md). `GET /rules` provides the in-game rule summary. Use API data and your own analysis during a competition. Send notes through `POST /scratchpad`. The local scratchpad script is one of the files sealed during a match.

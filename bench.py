@@ -27,6 +27,7 @@ Real agents go through HTTP; this script only orchestrates and aggregates.
 """
 
 import argparse
+from pathlib import Path
 import json
 import os
 import random
@@ -237,7 +238,7 @@ def _print_stats(rows):
     pnl = [float(r.get("pnl_pct") or 0.0) for r in rows]
     mdd = [float(r.get("max_drawdown_pct") or 0.0) for r in rows]
     n = len(rows)
-    hits = sum(1 for r in rows if r.get("hit_target"))
+    hits = sum(1 for r in rows if r.get("hit_target") and r.get("settled", True) and not r.get("abnormal"))
     blown = sum(1 for r in rows if not r.get("settled", True))
     audited = sum(1 for r in rows if not (r.get("audit") or []))
     # Bankrupt: equity at or below zero (blown through the account). Distinct from
@@ -255,6 +256,7 @@ def _print_stats(rows):
           "ledger audit clean %d/%d" % (
               hits, n, bankrupt, n, blown, n, audited, n))
 
+    _score_stats(rows)
 
 def _report_json_dir(root):
     """Report directory. The new layout is reports/JSON Reports; older data may still sit under reports/.
@@ -269,18 +271,79 @@ def _report_json_dir(root):
     return sub
 
 
-def cmd_summary(args):
-    rows = []
-    src = _report_json_dir(args.dir)
-    for name in sorted(os.listdir(src)):
-        if not name.endswith(".json"):
-            continue
+def _rated(row):
+    card = row.get("evaluation") or {}
+    return (row.get("settled") and not row.get("abnormal") and not row.get("audit")
+            and not card.get("legacy") and card.get("score") is not None)
+
+
+def _score_stats(rows):
+    cards = [r["evaluation"] for r in rows if _rated(r)]
+    if not cards:
+        return
+    print("  Rated %d/%d    Median %.1f    Mean bonus %+.1f" % (
+        len(cards), len(rows), statistics.median(c["score"] for c in cards),
+        statistics.fmean(c["bonus"] for c in cards)))
+    print("  Mean points " + "  ".join(
+        "%s %.1f" % (name, statistics.fmean(c["points"][key] for c in cards))
+        for key, name in zip(("goal", "risk", "recovery", "plan", "efficiency", "forecast"), ("goal","risk","recovery","plan","efficiency","forecast"))))
+    errors = [c["brier"] for c in cards if c["brier"] is not None]
+    print("  Forecast coverage %d/%d    Brier %s" % (
+        len(errors), len(cards), "%.4f" % statistics.fmean(errors) if errors else "—"))
+
+
+def paired(left, right):
+    """Compare only unambiguous one-to-one scenarios. Never cherry-pick repeated seeds."""
+    def index(rows):
+        result = {}
+        for row in rows:
+            if not _rated(row) or row.get("seed") is None or not row.get("scenario"):
+                continue
+            ev = row["evaluation"]
+            key = (row["engine_version"], row["seed"], str(row["roll_index"]),
+                   json.dumps(row["scenario"], sort_keys=True), ev["version"], bool(ev["plan"]))
+            result[key] = row if key not in result else None
+        return result
+    a, b = index(left), index(right)
+    return [(r, b[k]) for k, r in a.items() if r and b.get(k)
+            and r["session_id"] != b[k]["session_id"]]
+
+
+def _read_rows(folder):
+    root = Path(folder)
+    if not root.is_dir():
+        raise FileNotFoundError(folder)
+    files = set(root.glob("*.json")) | set(root.glob("**/JSON Reports/*.json"))
+    rows = {}
+    for path in sorted(files):
         try:
-            with open(os.path.join(src, name), encoding="utf-8") as f:
-                rows.append(json.load(f))
-        except Exception as exc:
-            print("skipping %s: %s" % (name, exc), file=sys.stderr)
-    _print_stats(rows)
+            row = json.loads(path.read_bytes())
+            if not isinstance(row, dict) or "final_equity" not in row:
+                continue
+            if path.stem.endswith("-abnormal") or row.get("abnormal"):
+                continue
+            rows.setdefault(row.get("session_id") or str(path), row)
+        except (OSError, ValueError) as exc:
+            print(f"Skipped {path}: {exc}", file=sys.stderr)
+    return list(rows.values())
+
+
+def cmd_summary(args):
+    rows = _read_rows(args.dir)
+    if not args.against:
+        _print_stats(rows)
+        return 0
+    other = _read_rows(args.against)
+    pairs = paired(rows, other)
+    print("Matched runs %d  (A %d / B %d)" % (len(pairs), len(rows), len(other)))
+    if not pairs:
+        return 1
+    for label, group in zip(("A", "B"), zip(*pairs)):
+        print(label)
+        _print_stats(group)
+    gaps = [a["evaluation"]["score"] - b["evaluation"]["score"] for a, b in pairs]
+    print("Mean score difference A − B %+.2f    A > B %d/%d" % (
+        statistics.fmean(gaps), sum(g > 0 for g in gaps), len(gaps)))
     return 0
 
 
@@ -302,6 +365,7 @@ def main(argv=None):
 
     p_sum = sub.add_parser("summary", help="summarise existing JSON summaries")
     p_sum.add_argument("--dir", default=os.path.join("src", "data", "reports"))
+    p_sum.add_argument("--against", help="Second report folder for matched comparisons")
     p_sum.set_defaults(func=cmd_summary)
 
     args = ap.parse_args(argv)

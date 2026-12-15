@@ -8,7 +8,6 @@ public partial class App : Application
 {
     private Mutex? _mutex;
     private bool _ownsMutex;
-    private int _fatalShown;   // 0 = not shown yet; Interlocked guarantees a single dialog
 
     protected override void OnStartup(StartupEventArgs e)
     {

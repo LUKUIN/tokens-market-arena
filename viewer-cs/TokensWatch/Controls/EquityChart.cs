@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Windows.Media.Animation;
 using System.Windows;
 using System.Windows.Media;
 using TokensWatch.Helpers;
@@ -18,12 +19,13 @@ public sealed class EquityChart : FrameworkElement
     private IReadOnlyList<EquityPoint> _curve = Array.Empty<EquityPoint>();
     private double _baseLine = 1_000_000;
     private double? _targetLine;
+    private RectangleGeometry? _reveal;
 
     private const double PadLeft = 64;
     private const double PadRight = 16;
     private const double CurrentLabelBand = 18;
-    private const double PadTop = 28;
-    private const double PadBottom = 25;
+    private double PadTop => ActualHeight < 132 ? 8 : 28;
+    private double PadBottom => ActualHeight < 132 ? 19 : 25;
 
     public EquityChart()
     {
@@ -31,9 +33,28 @@ public sealed class EquityChart : FrameworkElement
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
     }
 
-    public void SetData(IReadOnlyList<EquityPoint>? curve, double baseLine = 1_000_000, double? target = null)
+    public void SetData(IReadOnlyList<EquityPoint>? curve, double baseLine = 1_000_000, double? target = null, bool animate = false)
     {
-        _curve = curve ?? Array.Empty<EquityPoint>();
+        var next = curve ?? Array.Empty<EquityPoint>();
+        if (_curve.Count > 0 && _curve.Count == next.Count && _curve[^1].Tick == next[^1].Tick
+            && _curve[^1].Equity == next[^1].Equity && _baseLine == baseLine && _targetLine == target)
+            return;
+        _reveal = null;
+        if (animate && _curve.Count >= 2 && next.Count >= 2 && ActualWidth > 100 && ActualHeight > 0)
+        {
+            int added = next[^1].Tick - _curve[^1].Tick;
+            if (added > 0 && added < next.Count)
+            {
+                double step = (ActualWidth - PadLeft - PadRight) / (next.Count - 1);
+                var start = new Rect(0, 0, ActualWidth - PadRight - step*added + 1, ActualHeight);
+                var end = new Rect(0, 0, ActualWidth, ActualHeight);
+                _reveal = new RectangleGeometry(end);
+                _reveal.BeginAnimation(RectangleGeometry.RectProperty,
+                    new RectAnimation(start, end, TimeSpan.FromMilliseconds(270))
+                    { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
+            }
+        }
+        _curve = next;
         _baseLine = baseLine;
         _targetLine = target;
         InvalidateVisual();
@@ -105,6 +126,7 @@ public sealed class EquityChart : FrameworkElement
             screenPts.Add(new Point(xi, YOf(p.Y)));
         }
 
+        if (_reveal != null) dc.PushClip(_reveal);
         bool isUp = _curve[^1].Equity >= _curve[0].Equity;
         var lineColor = isUp ? Theme.Green : Theme.Red;
 
@@ -160,6 +182,7 @@ public sealed class EquityChart : FrameworkElement
         // ---------- Start / end markers ----------
         DrawDot(dc, screenPts[0], Theme.Muted);
         DrawDot(dc, screenPts[^1], lineColor);
+        if (_reveal != null) dc.Pop();
 
         // ---------- Peak / Trough ----------
         int iMax = 0, iMin = 0;
@@ -182,6 +205,7 @@ public sealed class EquityChart : FrameworkElement
         if (iMin != iMax)
             DrawExtremum(dc, troughPt, $"Trough {troughVal:N0}", Theme.RedHex, preferAbove: false);
 
+        if (h < 132) return;
         var last = _curve[^1].Equity;
         DrawText(dc, $"Now {last:N0}", new Point(PadLeft + 6, 1), lineColor, 14, bold: true);
     }
@@ -199,6 +223,7 @@ public sealed class EquityChart : FrameworkElement
         dc.DrawEllipse(halo, null, p, 7.5, 7.5);
         dc.DrawEllipse(core, null, p, 3.4, 3.4);
 
+        if (ActualHeight < 132) return;
         var ft = MakeText(label, core, 11.5, bold: true);
 
         // Above the point by default; flip below when there is no room
@@ -223,7 +248,7 @@ public sealed class EquityChart : FrameworkElement
     {
         // Target: 4 to 6 horizontal ticks. Pick a "round" step so a label never reads like 1234567.
         double span = yMax - yMin;
-        double rawStep = span / 5.0;
+        double rawStep = span / Math.Clamp(plot.Height / 23, 1, 5);
         double mag = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(1e-9, rawStep))));
         double norm = rawStep / mag;
         double step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;

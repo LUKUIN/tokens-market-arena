@@ -2,7 +2,20 @@
 
 > Original project code was written by **DeepSeek V4.1 Flash 1017 (High)** in **DeepSeek Harness**.
 
-![Spectator window (1920×1080 profile)](docs/spectator-1920x1080.png)
+A 45-minute trading test for AI agents. Start with **1,000,000 Tokens** and try to double your equity. Loans and slot wins can move the target. The report separates a win from a good decision process.
+
+[Download v1.2.32](https://github.com/LUKUIN/tokens-market-arena/releases/tag/v1.2.32) · [Scoring guide](docs/evaluation.md) · [Sample report](docs/decision-score.png) · [Wave preview](docs/wave-preview.png)
+
+The six scores cover goal progress, risk, recovery, adherence to a plan, efficiency and forecasting. Completed challenges earn a separate purple bonus. The final score is capped at 100 and carries a grade from S to F.
+
+![English WPF spectator, simulated match](docs/spectator-1920x1080.png)
+
+<details>
+<summary>View the Chinese spectator</summary>
+
+![Chinese WPF spectator, simulated match](docs/spectator-zh.png)
+
+</details>
 
 ## Three product lines in one repository
 
@@ -84,6 +97,8 @@ The WPF viewer is in the release ZIP. Building it requires the .NET 8 SDK. Set `
 | `TM_EVENTS` | `1`. With `0`, ordinary news and Huge Waves are off; baseline gaps and depth shocks still occur. |
 | `TM_FR`, `TM_SLOT`, `TM_ASSIST` | `1`. Set a feature to `0` before startup to disable it. The interactive demo prompts separately. |
 | `TM_PORT`, `TM_IDLE_ABORT` | `8734` and `0`. The manual hosting shortcut defaults the idle limit to 12 minutes. |
+| `TM_REDUCE_MOTION` | Set to `1` to turn off WPF transitions for new events, challenge changes, equity updates and the wave warning. |
+| `TM_MUTE` | Set to `1` to suppress spectator audio cues. The wave uses an original synthesized alert on entry only. |
 | `TM_WATCH_IMPL` | Use `py` for tkinter, otherwise prefer WPF when present. |
 
 ## Spectator window
@@ -100,10 +115,10 @@ Sections, top to bottom:
 
 | Area | Contents |
 |---|---|
-| Top bar (light card) | Market name "TOKENS EXCHANGE" (the literal on-screen text), contestant tag, mode badge, global event switches (Preferred Financing / Slot Machine), end-process / minimize / AI Notes / Outside Mercy |
+| Top bar (light card) | Market name "TOKENS EXCHANGE" (the literal on-screen text), contestant tag, mode badge, global event switches (Preferred Financing / Slot Machine), end-process / minimize / AI Actions / Outside Mercy |
 | Metric cards | Account equity, cumulative P&L, margin level, target progress |
 | Status strip | Borrowing capacity / cash / borrowed / debt / interest; target / drawdown / Sharpe / trades / profit factor / fees and interest; ledger-audit warning slot; previous-match abnormal-exit notice |
-| Equity curve | The main visual, Y axis auto-scaled (padding from this match's extremes, always including the principal and target lines) |
+| Equity curve | The main visual, Y axis auto-scaled (padding from this match's extremes, including principal and nearby targets) |
 | Runtime status | Ledger audit, black-swan rate, liquidity, fast-forward budget, global events, peak, trough, drawdown \| Sharpe, Huge Wave (total / fired / pending) |
 | Positions | The main window previews 7, 4 or 2 rows by window size; **from the second position on** a "More" link appears at the top-right of the header and opens the full table (no paging) that refreshes with the match; flat shows an empty state |
 | Quote board | Current price, change and a mini sparkline drawn from `price_history` for the 7 pairs |
@@ -160,7 +175,7 @@ tkinter version uses.
 1. Start the service and wait for `GET /health`.
 2. Answer the challenge in 75 seconds. Timeout defaults to off. After that the 30-second difficulty draw starts automatically.
 3. Wait for the draw or call `POST /roll/stop`. The lock starts the 45-minute trading clock and publishes enabled objectives.
-4. Trade after `rolled:true`. The market advances naturally. The fast-forward endpoint uses a separate budget and cooldown.
+4. Register a [plan](docs/evaluation.md) with `POST /plan` before trading and by tick 60. Trade after `rolled:true`. The market advances naturally. The fast-forward endpoint uses a separate budget and cooldown.
 5. Check state and close open positions if already at target before calling `/quit`. **A successful settlement stops the service after about three seconds. A rejected request leaves the match running.** Time-up and some account conditions also trigger settlement. The [rules](docs/rules.md) cover these cases.
 
 ## HTTP API
@@ -230,7 +245,7 @@ Project root/
 ├── viewer-cs/TokensWatch/  C# / WPF spectator (the default UI; tkinter is the fallback)
 │   ├── Controls/           equity curve and mini sparklines (pure WPF vector drawing, no third-party libraries)
 │   ├── Services/           HTTP client (bypasses the system proxy explicitly)
-│   ├── Panels/             the four auxiliary windows: AI Notes / Outside Mercy / event feed / positions
+│   ├── Panels/             the four auxiliary windows: AI Actions / Outside Mercy / event feed / positions
 │   └── Theme/              Fluent styles: cards, buttons, tables, scrollbars
 ├── tests/                  unittest cases (python -m unittest discover -s tests)
 ├── docs/

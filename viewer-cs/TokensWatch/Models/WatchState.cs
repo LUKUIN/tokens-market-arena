@@ -10,8 +10,11 @@ namespace TokensWatch.Models;
 /// </summary>
 public sealed class WatchState
 {
+    [JsonPropertyName("decision")] public DecisionInfo? Decision { get; set; }
     [JsonPropertyName("tick")] public int Tick { get; set; }
 
+    [JsonPropertyName("peak_equity")] public double? PeakEquity { get; set; }
+    [JsonPropertyName("low_equity")] public double? LowEquity { get; set; }
     [JsonPropertyName("equity")] public double Equity { get; set; }
     [JsonPropertyName("balance")] public double Balance { get; set; }
     [JsonPropertyName("pnl")] public double Pnl { get; set; }
@@ -205,6 +208,7 @@ public sealed class EquityPoint
 /// </summary>
 public sealed class HugeWaveInfo
 {
+    [JsonPropertyName("warning")] public bool? Warning { get; set; }
     [JsonPropertyName("show")] public bool Show { get; set; }
     /// <summary>Occurrences still left this session (rolled 0-2 at start, only decreases).</summary>
     /// <summary>How many times this round rolled; equals left + fired.</summary>
@@ -236,4 +240,15 @@ public sealed class ChallengeInfo
     [JsonPropertyName("total")] public int Total { get; set; }
     [JsonPropertyName("hold_hits")] public int HoldHits { get; set; }
     [JsonPropertyName("mdd_pct")] public double MddPct { get; set; }
+}
+
+public sealed class DecisionInfo
+{
+    [JsonPropertyName("plan_open")] public bool PlanOpen { get; set; }
+    [JsonPropertyName("plan")] public Dictionary<string, double>? Plan { get; set; }
+    [JsonPropertyName("breaches")] public List<string> Breaches { get; set; } = new();
+    [JsonPropertyName("exposure")] public double Exposure { get; set; }
+    [JsonPropertyName("slot_gap")] public double SlotGap { get; set; }
+    [JsonPropertyName("loan_target")] public double LoanTarget { get; set; }
+    [JsonPropertyName("slot_target")] public double SlotTarget { get; set; }
 }

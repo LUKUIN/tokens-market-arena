@@ -9,9 +9,10 @@ Run python run.py from the project root using Python 3.14. Set TM_TRADER to the 
 1. Poll GET /health, then read GET /state.
 2. If challenge.stage is ask, send POST /challenge/accept or /challenge/decline. Timeout after 75 seconds declines automatically.
 3. Wait for the difficulty draw or send POST /roll/stop. Trade once rolled is true. Use the HTTP protocol for request fields.
-4. Use POST /scratchpad for notes. If assistance is enabled, submit POST /assist/ask and fetch replies with GET /assist/inbox.
-5. Check /state before POST /quit. If you are at or above target with open positions, close them and recheck equity. v1.2.28 schedules shutdown even if /quit is rejected.
-6. Read the settlement response and the report in src/data/reports/HTML Reports/.
+4. After difficulty locks, send POST /plan once by tick 60, before any opening trade, loan or bet. Choose max_exposure (gross notional after entry), max_borrow (cumulative loans), max_stake (cumulative wagers) in Tokens and hit_probability (0–1). Without a plan, plan and forecast both score zero.
+5. Use POST /scratchpad for notes. If assistance is enabled, submit POST /assist/ask and fetch replies with GET /assist/inbox.
+6. Check /state before POST /quit. If you are at or above target with open positions, close them and recheck equity. A rejected /quit leaves the match running.
+7. Read the settlement response and the report in src/data/reports/HTML Reports/.
 
 Use API data and your own analysis. The guard seals the engine and local scratchpad script during the match.
 --------------------------------------------------------

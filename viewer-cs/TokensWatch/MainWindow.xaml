@@ -4,13 +4,20 @@
         xmlns:controls="clr-namespace:TokensWatch.Controls"
         Title="Tokens Exchange · Spectator"
         Width="1920" Height="1080"
-        ResizeMode="NoResize"
+        ResizeMode="NoResize" Foreground="{StaticResource Ink}"
         Background="{StaticResource Bg}"
         WindowStartupLocation="CenterScreen"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
 
     <Grid>
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#E3EFFB" Offset="0" />
+                <GradientStop Color="#EFF3F8" Offset=".45" />
+                <GradientStop Color="#EDEAF8" Offset="1" />
+            </LinearGradientBrush>
+        </Grid.Background>
         <Grid x:Name="MainLayout" Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -68,14 +75,43 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="AI Actions" Style="{StaticResource GhostButton}"
-                            Margin="0,0,6,0" Click="OnOpenScratchClick" />
-                    <Button x:Name="BtnAssist" Content="Outside Mercy" Style="{StaticResource PrimaryButton}"
-                            Margin="0,0,6,0" Click="OnOpenAssistClick" />
-                    <Button Content="Minimize" Style="{StaticResource GhostButton}"
-                            Margin="0,0,6,0" Click="OnMinimizeClick" />
-                    <Button Content="End Process" Style="{StaticResource DangerButton}"
-                            Click="OnQuitClick" />
+                    <Button Style="{StaticResource Command}" Click="OnOpenScratchClick"
+                            AutomationProperties.Name="AI Actions">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource CommandIcon}" Text="&#xE70B;" Margin="0,0,7,0" />
+                            <TextBlock Text="AI Actions" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnAssist" Style="{StaticResource Command}" Click="OnOpenAssistClick"
+                            AutomationProperties.Name="Outside Mercy">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource CommandIcon}" Text="&#xE8BD;" Margin="0,0,7,0" />
+                            <TextBlock Text="Outside Mercy" />
+                            <Border x:Name="PendingBadge" Visibility="Collapsed" MinWidth="18" Height="18"
+                                    CornerRadius="9" Background="{StaticResource Accent}" Margin="7,0,0,0">
+                                <TextBlock x:Name="PendingCount" Foreground="White" FontSize="11"
+                                           VerticalAlignment="Center" HorizontalAlignment="Center" />
+                            </Border>
+                        </StackPanel>
+                    </Button>
+                    <Border Background="{StaticResource Line}" Height="16" Width="1" Margin="9,0" />
+                    <Button Style="{StaticResource Command}" Width="38" Click="OnMinimizeClick"
+                            ToolTip="Minimize" AutomationProperties.Name="Minimize">
+                        <TextBlock Style="{StaticResource CommandIcon}" Text="&#xE921;" FontSize="12" />
+                    </Button>
+                    <Button Width="38" Click="OnQuitClick" AutomationProperties.Name="End process"
+                            ToolTip="End process (counts as an abnormal exit)">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Command}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource Bad}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <TextBlock Style="{StaticResource CommandIcon}" Text="&#xE8BB;" FontSize="13" />
+                    </Button>
                 </StackPanel>
 
                 <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,0,8">
@@ -124,36 +160,60 @@
 
                 <!-- Metric cards: ample width at 1920, four symmetric cells -->
                 <UniformGrid x:Name="MetricCards" Grid.Row="0" Columns="4" Margin="0,0,0,10">
-                    <Border Style="{StaticResource CardBorder}" Margin="0,0,5,0" Padding="18,14">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,5,0" Background="#F5FAFF" BorderBrush="#BEDAF3">
                         <StackPanel>
-                            <TextBlock Text="Account Equity (Tokens)" Style="{StaticResource Caption}" />
-                            <TextBlock x:Name="TxtEquity" Text="—" FontSize="34" FontWeight="Bold" TextOptions.TextFormattingMode="Ideal"
-                                       Foreground="{StaticResource Good}" Margin="0,2,0,0" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource CardBorder}" Margin="5,0,5,0" Padding="18,14">
-                        <StackPanel>
-                            <TextBlock Text="Total P&amp;L" Style="{StaticResource Caption}" />
-                            <!-- Viewbox (DownOnly): at the 1600 tier the card narrows and "+131,840 (+13.18%)" would be clipped by the right edge,
-                             so keep 27 pt when there is room and scale down proportionally when there is not. -->
-                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,8,0,0">
-                                <TextBlock x:Name="TxtPnl" Text="—" FontSize="27" FontWeight="Bold"
-                                           TextOptions.TextFormattingMode="Ideal" />
+                            <DockPanel>
+                                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8C7;"
+                                           Foreground="{StaticResource Accent}" FontSize="15" DockPanel.Dock="Right" />
+                                <TextBlock Text="Account equity" Style="{StaticResource Caption}" />
+                            </DockPanel>
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="39" Margin="0,2">
+                                <TextBlock x:Name="TxtEquity" Text="—" FontSize="31" FontWeight="SemiBold"
+                                           FontFamily="Segoe UI Variable Display, Segoe UI" />
                             </Viewbox>
+                            <TextBlock x:Name="TxtPlanStatus" Text="—" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource CardBorder}" Margin="5,0,5,0" Padding="18,14">
+                    <Border Style="{StaticResource CardBorder}" Margin="5,0,5,0">
                         <StackPanel>
-                            <TextBlock Text="Margin Level" Style="{StaticResource Caption}" />
-                            <TextBlock x:Name="TxtMargin" Text="—" FontSize="34" FontWeight="Bold" TextOptions.TextFormattingMode="Ideal"
-                                       Margin="0,2,0,0" />
+                            <DockPanel>
+                                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE9D2;"
+                                           Foreground="{StaticResource Accent}" FontSize="15" DockPanel.Dock="Right" />
+                                <TextBlock Text="Total P&amp;L" Style="{StaticResource Caption}" />
+                            </DockPanel>
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="39" Margin="0,2">
+                                <TextBlock x:Name="TxtPnl" Text="—" FontSize="31" FontWeight="SemiBold"
+                                           FontFamily="Segoe UI Variable Display, Segoe UI" />
+                            </Viewbox>
+                            <TextBlock x:Name="TxtReturn" Text="—" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource CardBorder}" Margin="5,0,0,0" Padding="18,14">
+                    <Border Style="{StaticResource CardBorder}" Margin="5,0,5,0">
                         <StackPanel>
-                            <TextBlock Text="Target Progress" Style="{StaticResource Caption}" />
-                            <TextBlock x:Name="TxtTargetPct" Text="—" FontSize="34" FontWeight="Bold" TextOptions.TextFormattingMode="Ideal"
-                                       Foreground="{StaticResource Accent}" Margin="0,2,0,0" />
+                            <DockPanel>
+                                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xEA18;"
+                                           Foreground="{StaticResource Accent}" FontSize="15" DockPanel.Dock="Right" />
+                                <TextBlock Text="Margin level" Style="{StaticResource Caption}" />
+                            </DockPanel>
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="39" Margin="0,2">
+                                <TextBlock x:Name="TxtMargin" Text="—" FontSize="31" FontWeight="SemiBold"
+                                           FontFamily="Segoe UI Variable Display, Segoe UI" />
+                            </Viewbox>
+                            <TextBlock x:Name="TxtExposure" Text="—" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}" Margin="5,0,0,0">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xECCA;"
+                                           Foreground="{StaticResource Accent}" FontSize="15" DockPanel.Dock="Right" />
+                                <TextBlock Text="Target progress" Style="{StaticResource Caption}" />
+                            </DockPanel>
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="39" Margin="0,2">
+                                <TextBlock x:Name="TxtTargetPct" Text="—" FontSize="31" FontWeight="SemiBold"
+                                           FontFamily="Segoe UI Variable Display, Segoe UI" />
+                            </Viewbox>
+                            <TextBlock x:Name="TxtGapValue" Text="—" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -162,7 +222,7 @@
                 <Border x:Name="FundsCard" Grid.Row="1" Style="{StaticResource CardBorder}" Padding="16,10" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock x:Name="TxtFunds" Text="—" FontSize="14" TextWrapping="Wrap" />
-                        <TextBlock x:Name="TxtStats" Text="—" FontSize="12"
+                        <TextBlock x:Name="TxtStats" Text="—" FontSize="13"
                                    Foreground="{StaticResource Muted}" Margin="0,4,0,0"
                                    TextWrapping="Wrap" />
                     </StackPanel>
@@ -296,7 +356,7 @@
                             <TextBlock Grid.Row="6" Grid.Column="1" x:Name="TxtTrough" Text="—"
                                        FontSize="15" Margin="0,0,0,6" />
 
-                            <TextBlock Grid.Row="7" Grid.Column="0" Text="Drawdown|Sharpe"
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="MDD / Sharpe"
                                        Style="{StaticResource Caption}" Margin="0,0,14,6" />
                             <TextBlock Grid.Row="7" Grid.Column="1" x:Name="TxtRisk" Text="—"
                                        FontSize="15" TextWrapping="Wrap" />
@@ -329,13 +389,13 @@
                 <!-- Challenge tasks: asked after the difficulty roll; once enabled, the three
                      objectives show their live status. A port of PvZ2 Level Objectives:
                      checked = cleared / cross = broken / dot = in progress. -->
-                <Border x:Name="ChallengeCard" Grid.Row="2" Style="{StaticResource CardBorder}" Padding="16,14">
+                <Border x:Name="ChallengeCard" Background="#FAF8FF" BorderBrush="#DACFED" Grid.Row="2" Style="{StaticResource CardBorder}" Padding="16,14">
                     <StackPanel>
                         <Grid Margin="0,0,0,10">
                             <TextBlock Text="Challenge Tasks" Style="{StaticResource SectionTitle}"
                                        VerticalAlignment="Center" />
-                            <TextBlock x:Name="TxtChallengeCount" HorizontalAlignment="Right"
-                                       VerticalAlignment="Center" FontSize="13" Foreground="#6B6B6B" />
+                            <TextBlock x:Name="TxtChallengeCount" FontWeight="SemiBold" HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" FontSize="13" Foreground="#7030AD" />
                         </Grid>
                         <ScrollViewer x:Name="ChallengeScroll" VerticalScrollBarVisibility="Auto">
                             <StackPanel x:Name="ChallengeList" />
@@ -369,46 +429,14 @@
         </Grid>
     </Grid>
 
-        <!-- ============================================================
-             Huge Wave banner - a port of PvZ's "A HUGE WAVE OF ZOMBIES IS APPROACHING".
-             Three hard requirements: (1) dead centre of the GUI; (2) red text with a
-             black shadow; (3) no background plate at all - the original banner is bare
-             text pressed straight onto the lawn, and a card would turn it into a notice.
-             Entrance scales down uniformly (1.55 -> 1.0) over 340 ms with a 160 ms fade-in.
-             Anchor is bottom-centre (RenderTransformOrigin 0.5,1): the baseline stays pinned and
-             the text drops into place from above - measured frame by frame from the original footage
-             (12 frames at 60 fps; the bottom edge y=354 never moves).
-             The scale is uniform on both axes, so the glyphs are never squashed.
-             IsHitTestVisible=False: the banner is meant to startle, not to block clicks.
-             ============================================================ -->
         <Grid x:Name="HugeWaveLayer" Visibility="Collapsed" IsHitTestVisible="False">
-            <Grid x:Name="HugeWaveBanner"
-                  HorizontalAlignment="Center" VerticalAlignment="Center"
-                  RenderTransformOrigin="0.5,1.0" Opacity="0">
-                <Grid.RenderTransform>
-                    <ScaleTransform x:Name="HugeWaveScale" ScaleX="1.55" ScaleY="1.55" />
-                </Grid.RenderTransform>
-
-                <!-- Black outline: WPF TextBlock has no Stroke, so a zero-offset blurry
-                     shadow plays the part by bleeding a dark rim outward. -->
-                <TextBlock x:Name="HugeWaveOutline"
-                           FontFamily="Microsoft YaHei UI" FontWeight="Black" FontSize="64"
-                           Foreground="Black" TextAlignment="Center">
-                    <TextBlock.Effect>
-                        <DropShadowEffect Color="Black" ShadowDepth="0" BlurRadius="10" Opacity="1" />
-                    </TextBlock.Effect>
-                </TextBlock>
-
-                <!-- Red body plus a hard black drop shadow to the lower right, which is what
-                     gives the original its slab-like weight. -->
-                <TextBlock x:Name="HugeWaveText"
-                           FontFamily="Microsoft YaHei UI" FontWeight="Black" FontSize="64"
-                           Foreground="#E21A1A" TextAlignment="Center">
-                    <TextBlock.Effect>
-                        <DropShadowEffect Color="Black" ShadowDepth="7" Direction="315" BlurRadius="0" Opacity="1" />
-                    </TextBlock.Effect>
-                </TextBlock>
-            </Grid>
+            <Viewbox x:Name="HugeWaveBanner" HorizontalAlignment="Center" VerticalAlignment="Center"
+                     RenderTransformOrigin="0.5,0.7" Stretch="Uniform">
+                <Viewbox.RenderTransform>
+                    <ScaleTransform x:Name="HugeWaveScale" />
+                </Viewbox.RenderTransform>
+                <controls:WaveLettering x:Name="WaveText" />
+            </Viewbox>
         </Grid>
     </Grid>
 </Window>

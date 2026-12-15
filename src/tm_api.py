@@ -207,9 +207,14 @@ class Handler(BaseHTTPRequestHandler):
             "/loan": (ENGINE.borrow, ("amount",)),
             "/repay": (ENGINE.repay, ("amount",)),
         }.get(path)
-        if trade is not None:
-            action, fields = trade
-            result = action(*(b.get(field) for field in fields),
+        if trade is not None or path == "/plan":
+            if path == "/plan":
+                action = ENGINE.submit_plan
+                args = ({k: v for k, v in b.items() if k != "session_id"},)
+            else:
+                action, fields = trade
+                args = tuple(b.get(field) for field in fields)
+            result = action(*args,
                             request_id=self.headers.get("Idempotency-Key"),
                             expected_session=b.get("session_id"))
             code = {"session_mismatch": 409, "idempotency_conflict": 409,

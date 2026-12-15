@@ -9,21 +9,21 @@ namespace TokensWatch.Helpers;
 public static class Theme
 {
     //     // ---- Colors (same names and values as the Python constants) ----
-    public const string BgHex = "#F3F3F3";
+    public const string BgHex = "#EFF3F8";
     public const string CardHex = "#FFFFFF";
-    public const string BorderHex = "#E1E1E1";
-    public const string TextHex = "#1A1A1A";
-    public const string MutedHex = "#6B6B6B";
-    public const string BlueHex = "#0078D4";
-    public const string GreenHex = "#107C10";
-    public const string RedHex = "#C42B1C";
+    public const string BorderHex = "#DCE3EC";
+    public const string TextHex = "#192536";
+    public const string MutedHex = "#55667B";
+    public const string BlueHex = "#0067B8";
+    public const string GreenHex = "#087349";
+    public const string RedHex = "#BA3025";
     public const string OrangeHex = "#CA5010";
 
     //     // ---- Event-stream category colors (mirrors kind_color in _write_rows) ----
-    public const string LogGapHex = "#C42B1C";      // Black swan
+    public const string LogGapHex = "#BA3025";      // Black swan
     public const string LogLiqHex = "#8E562E";      // Liquidity drained
     public const string LogNewsHex = "#CA5010";     // Events
-    public const string LogTradeHex = "#0078D4";    // Open position
+    public const string LogTradeHex = "#0067B8";    // Open position
     public const string LogCloseHex = "#038387";    // Close position (distinct from open)
     public const string LogRiskHex = "#A4262C";     // Risk
     public const string LogLoanHex = "#8764B8";     // Borrow
@@ -44,9 +44,9 @@ public static class Theme
 
     private static readonly Dictionary<string, string> PairColorMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["AURA/CORE"] = "#0078D4",
-        ["FROST/CORE"] = "#107C10",
-        ["AMBER/CORE"] = "#C42B1C",
+        ["AURA/CORE"] = "#0067B8",
+        ["FROST/CORE"] = "#087349",
+        ["AMBER/CORE"] = "#BA3025",
         ["TIDE/CORE"] = "#8764B8",
         ["LUMEN/CORE"] = "#CA5010",
         ["NEON/CORE"] = "#0F7B6C",
