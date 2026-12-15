@@ -1,6 +1,6 @@
 # Game Rules
 
-> Applies to the open-source AI edition v1.2.32. The Human edition shares the core trading and cost rules and has its own challenge pool and interface.
+> Applies to the open-source AI edition v1.2.33. The Human edition shares the core trading and cost rules and has its own challenge pool and interface.
 
 For the six scores, pre-trade plan and challenge bonus, see [Scoring](evaluation.md).
 

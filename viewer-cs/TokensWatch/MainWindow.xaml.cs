@@ -866,21 +866,29 @@ public partial class MainWindow : Window
 
     private void ShowHugeWave(string text)
     {
-        WaveText.SetText(text);
-        HugeWaveBanner.Width = Math.Min(1400, MainLayout.ActualWidth * .72);
+        WaveText.SetText(text, Motion);
+        HugeWaveBanner.Margin = new Thickness(0, MainLayout.ActualHeight * .06, 0, 0);
+        HugeWaveBanner.Width = Math.Min(1170, MainLayout.ActualWidth * .608);
         HugeWaveLayer.Visibility = Visibility.Visible;
         _waveTimer.Start();
         HugeWaveBanner.BeginAnimation(OpacityProperty, null);
         HugeWaveBanner.Opacity = 1;
         if (Motion)
         {
-            var scale = new DoubleAnimation(1.24, 1.0, TimeSpan.FromMilliseconds(330))
-                { EasingFunction = new BackEase { Amplitude = .28, EasingMode = EasingMode.EaseOut },
-                  FillBehavior = FillBehavior.Stop };
-            HugeWaveScale.BeginAnimation(ScaleTransform.ScaleXProperty, scale);
-            HugeWaveScale.BeginAnimation(ScaleTransform.ScaleYProperty, scale);
-            HugeWaveBanner.BeginAnimation(OpacityProperty,
-                new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(135)));
+            static DoubleAnimationUsingKeyFrames Keys(params (double ms, double value)[] stops)
+            {
+                var keys = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+                foreach (var (ms, value) in stops)
+                    keys.KeyFrames.Add(new LinearDoubleKeyFrame(value, TimeSpan.FromMilliseconds(ms)));
+                return keys;
+            }
+            // The first low strike lands at 160 ms. Keep the chart readable during the hold.
+            WaveShade.BeginAnimation(OpacityProperty, Keys((0,0), (160,.41), (360,.24), (1100,0)));
+            HugeWaveScale.BeginAnimation(ScaleTransform.ScaleXProperty,
+                Keys((0,1.4), (90,1.25), (160,1.02), (235,1.04), (360,1)));
+            HugeWaveScale.BeginAnimation(ScaleTransform.ScaleYProperty,
+                Keys((0,1.6), (90,1.36), (160,.87), (235,1.08), (360,1)));
+            HugeWaveBanner.BeginAnimation(OpacityProperty, Keys((0,0), (65,.93), (110,1)));
         }
         if (Muted) return;
         try

@@ -430,6 +430,15 @@
     </Grid>
 
         <Grid x:Name="HugeWaveLayer" Visibility="Collapsed" IsHitTestVisible="False">
+            <Rectangle x:Name="WaveShade" Opacity="0">
+                <Rectangle.Fill>
+                    <RadialGradientBrush Center="0.5,0.53" GradientOrigin="0.5,0.53" RadiusX="0.68" RadiusY="0.7">
+                        <GradientStop Color="#460D1118" Offset="0"/>
+                        <GradientStop Color="#80151019" Offset=".58"/>
+                        <GradientStop Color="#EC220811" Offset="1"/>
+                    </RadialGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
             <Viewbox x:Name="HugeWaveBanner" HorizontalAlignment="Center" VerticalAlignment="Center"
                      RenderTransformOrigin="0.5,0.7" Stretch="Uniform">
                 <Viewbox.RenderTransform>

@@ -424,7 +424,7 @@ def _idle_rule_text():
             "activity'. Read-only calls (/state, /prices, /rules) do not count, so "
             "slow thinking is never cut short. TM_IDLE_ABORT tunes it, 0 disables"
             % ("/".join(IDLE_ACTION_LABELS), IDLE_ABORT_MINUTES))
-ENGINE_VERSION = "1.2.32"
+ENGINE_VERSION = "1.2.33"
 PROTOCOL_VERSION = 1        # Agent-facing protocol version. Any field add/remove or semantic change must bump it,
                             # and docs/ai-protocol.md plus the /health "protocol" field must be updated in step.
 
