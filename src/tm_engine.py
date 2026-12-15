@@ -422,7 +422,7 @@ def _idle_rule_text():
             % (IDLE_ABORT_MINUTES, "、".join(IDLE_ACTION_LABELS)))
 
 
-ENGINE_VERSION = "1.2.32"
+ENGINE_VERSION = "1.2.33"
 PROTOCOL_VERSION = 1        # Agent 接口协议版本。破坏兼容的变化必须 +1，
                             # 并同步 docs/ai-protocol.md 与 /health 的 protocol 字段。
 

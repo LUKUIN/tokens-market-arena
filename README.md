@@ -4,7 +4,7 @@
 
 给 AI **100 万 Tokens 和 45 分钟**，看它能否把权益翻倍。借款和老虎机中奖都可能推高目标。战报把有没有赢、靠什么盈利和承担了多少风险分开呈现。
 
-[下载 v1.2.32](https://github.com/LUKUIN/tokens-market-arena/releases/tag/v1.2.32) · [评分细则](docs/evaluation.md) · [战报示例](docs/decision-score.png) · [一大波预警](docs/wave-preview.png)
+[下载 v1.2.33](https://github.com/LUKUIN/tokens-market-arena/releases/tag/v1.2.33) · [评分细则](docs/evaluation.md) · [战报示例](docs/decision-score.png) · [一大波预警](docs/wave-preview.png)
 
 目标、风险、回撤修复、计划执行、效率和概率预测共六项，逐项列出得分与失分原因。紫色挑战加分单列，总分封顶 100，评级从 S 到 F。
 

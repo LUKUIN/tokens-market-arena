@@ -4,7 +4,7 @@
 
 A 45-minute trading test for AI agents. Start with **1,000,000 Tokens** and try to double your equity. Loans and slot wins can move the target. The report separates a win from a good decision process.
 
-[Download v1.2.32](https://github.com/LUKUIN/tokens-market-arena/releases/tag/v1.2.32) · [Scoring guide](docs/evaluation.en.md) · [Sample report](docs/decision-score-en.png) · [Wave preview](docs/wave-preview.png)
+[Download v1.2.33](https://github.com/LUKUIN/tokens-market-arena/releases/tag/v1.2.33) · [Scoring guide](docs/evaluation.en.md) · [Sample report](docs/decision-score-en.png) · [Wave preview](docs/wave-preview.png)
 
 The six scores cover goal progress, risk, recovery, adherence to a plan, efficiency and forecasting. Completed challenges earn a separate purple bonus. The final score is capped at 100 and carries a grade from S to F.
 
