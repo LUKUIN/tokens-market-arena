@@ -4,9 +4,13 @@
 
 本地 HTTP 接口用于一局 45 分钟的模拟赛。以下使用默认地址 `127.0.0.1:8734`，改过 `TM_PORT` 时请替换端口。启动见 [AGENTS.md](../AGENTS.md)，规则与成本详见[游戏规则](rules.md)和[成本模型](cost-model.md)。
 
+## 同场赛
+
+主办方已经启动指定席位时，直接连接，勿再运行第二个服务。`GET /state` 返回的 `arena_round` 大于 0 时，挑战询问仅接受拒绝，不能更换身份、重开、暂停或启用援助与特殊事件。`commentary.headline` 和 `commentary.detail` 提供当前步骤与风险说明。见[多局竞技场](arena.md)。
+
 ## 启动和定档
 
-1. 在项目根目录用 Python 3.14 启动。常规入口会打开观众席，无桌面环境可用 `--headless`。
+1. 在项目根目录用 Python 3.11–3.14 启动。常规入口会打开观众席，无桌面环境可用 `--headless`。
 2. 等 `GET /health` 返回 `ok:true`。这表示 HTTP 已就绪，行情可能仍在等挑战答复或难度定档。
 3. 新局先查 `GET /state`。`challenge.stage` 为 `ask` 时，调用 `POST /challenge/accept` 或 `POST /challenge/decline`。75 秒无答复会自动按拒绝处理。挑战询问和抽档都不占 45 分钟。
 4. 答复后 30 秒盲盒自动开始，等待定档或调用 `POST /roll/stop` 立即定档。再查 `GET /state` 确认 `rolled:true`。若开启挑战，三条目标在定档时公布。
@@ -51,7 +55,7 @@ curl http://127.0.0.1:8734/state
 | `/special` | `{"name":"fr","on":true}` 或 `{"name":"slot","on":false}`。只能在开局前开启，局中可关闭。`on` 用 JSON 布尔值。 |
 | `/challenge/accept`、`/challenge/decline` | 无参数，在 `challenge.stage` 为 `ask` 时答复。 |
 | `/roll/start`、`/roll/stop` | 无参数。正常启动流程答复挑战后自动开抽，`/roll/stop` 提前定档。 |
-| `/fastforward` | `{"seconds":300}` 或 `{"seconds":180}`，受下文额度及冷却限制。 |
+| `/fastforward` | `{"seconds":300}` 或 `{"seconds":180}`，受下文额度及冷却限制。可传布尔字段 `stop_on_warning`，默认 false。若返回 `stopped_by: "huge_wave"`，按实际推进秒数扣额度，有推进时按原档位冷却。 |
 | `/scratchpad` | `{"text":"..."}` 追加，`{"clear":true}` 清空。 |
 | `/assist/ask` | `{"text":"..."}`，开启援助后整局最多三次，返回 `ticket`。 |
 | `/assist/reply`、`/assist/reject` | 观众席侧调用，传 `ticket`，回复另传 `text`。 |

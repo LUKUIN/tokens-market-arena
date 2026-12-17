@@ -20,6 +20,7 @@ import shutil
 import threading
 import time
 
+from tm_commentary import commentary
 from tm_contestant import CONTESTANT_HINT, parse_contestant_id
 from tm_report_renderer import render_report
 from tm_evaluation import observe, plan_open, valid_plan, mark_risk
@@ -75,7 +76,7 @@ NEWS_COOLDOWN = 3          # 两次事件的最小间隔（tick）
 
 # ---------------- 一大波预警（PvZ 演出移植）----------------
 # 原版 PvZ 的「一大波僵尸正在接近」是三段式（见 pvz_tools/ref/Board.cpp:5338-5346）：
-#   ① 出横幅 + 播音效（DisplayAdviceAgain + SOUND_HUGE_WAVE）
+#   ① 显示横幅并请求系统通知（DisplayAdviceAgain + SOUND_HUGE_WAVE）
 #   ② 静默演出期，场上不产任何东西（mHugeWaveCountDown = 750 帧 ≈ 12.5 秒，且 return 截住出怪）
 #   ③ 演出结束，一批僵尸同时涌入（NextWaveComing）
 # 这里按同样的三段式移植，用 tick 计时：5 秒/tick，2 tick = 10 秒，
@@ -422,7 +423,7 @@ def _idle_rule_text():
             % (IDLE_ABORT_MINUTES, "、".join(IDLE_ACTION_LABELS)))
 
 
-ENGINE_VERSION = "1.2.33"
+ENGINE_VERSION = "1.3.0-preview.1"
 PROTOCOL_VERSION = 1        # Agent 接口协议版本。破坏兼容的变化必须 +1，
                             # 并同步 docs/ai-protocol.md 与 /health 的 protocol 字段。
 
@@ -465,7 +466,7 @@ GAP_SPREAD_MULT = 3.0     # 跳空 tick 上点差放大倍数（流动性枯竭�
 RESET_COOLDOWN = 30.0     # 手动重开的最小间隔（秒），防止反复刷局
 HISTORY_LEN = 2000
 EQUITY_HISTORY = max(HISTORY_LEN, int(SESSION_MINUTES * 60 * TAIL_SPEED / TICK_SECONDS) + 16)
-# /state 每次下发的点数上限。内部仍保留 HISTORY_LEN 点供复算与报告，
+# /state 每次下发的点数上限。内部仍保留 EQUITY_HISTORY 点供复算与报告，
 # 但只把观众席画图用的尾部发出去——整段历史每 300ms 传一次会拖垮轮询。
 STATE_CURVE_POINTS = 900      # 权益曲线：报告用全量，观众席 900 点足够
 STATE_HISTORY_POINTS = 600    # 每品种价格迷你走势
@@ -535,6 +536,14 @@ def purge_agent_dir(home):
     return removed
 
 
+def _tail_speed():
+    try:
+        speed = float(os.environ.get("TM_TAIL_SPEED") or TAIL_SPEED)
+        return max(1.0, speed) if math.isfinite(speed) else 1.0
+    except ValueError:
+        return 1.0
+
+
 def _new_session(seed=None, roll_index=None):
     """创建新会话，初始化相互独立的市场与玩家随机流。"""
     trader, unnamed = _env_trader()
@@ -557,6 +566,11 @@ def _new_session(seed=None, roll_index=None):
         "target": TARGET_EQUITY,
         "hit_at_tick": None,      # 首次净值为达到目标的那一 tick；达标后不结束比赛
         "entry_peak": 0.0,
+        "score_version": 2,
+        "match_engine": ENGINE_VERSION,
+        "arena": os.environ.get("TM_ARENA", ""),
+        "arena_round": _env_int(os.environ.get("TM_ROUND"), 0),
+        "tail_speed": _tail_speed(),
         "target_bonus": 0.0,
         "trader": trader,
         "unnamed": unnamed,
@@ -1443,6 +1457,7 @@ class Engine:
                             "tick": s["tick"], "kind": kind,
                             "text": text, "time": time.time()})
         if len(s["events"]) > 300:
+            s.setdefault("event_history", []).extend(s["events"][:-300])
             del s["events"][:-300]
 
     # ---------------- 计算 ----------------
@@ -1673,7 +1688,7 @@ class Engine:
         与 PvZ 原版逐段对应（pvz_tools/ref/Board.cpp:5338-5346）：
 
             ① 预警   DisplayAdviceAgain + SOUND_HUGE_WAVE
-                     → 这里：_event(HUGE_WAVE_TEXT, "huge_wave")，观众席据此出横幅 + 播音效
+                     → 这里：_event(HUGE_WAVE_TEXT, "huge_wave")，观众席据此显示横幅并请求系统通知
             ② 演出   mHugeWaveCountDown = 750 帧且 return 截住出怪
                      → 这里：huge_wave_warn_until = tick + 2，期间 return 掉普通新闻
             ③ 爆发   NextWaveComing 一批僵尸同时进场
@@ -1846,8 +1861,8 @@ class Engine:
             newp = max(p * (1.0 + r), 0.01)
             self.s["prices"][sym] = round(newp, 6)
             self.s["price_history"][sym].append(round(newp, 6))
-            if len(self.s["price_history"][sym]) > HISTORY_LEN:
-                del self.s["price_history"][sym][:-HISTORY_LEN]
+            if len(self.s["price_history"][sym]) > EQUITY_HISTORY:
+                del self.s["price_history"][sym][:-EQUITY_HISTORY]
 
     def _charge_costs(self):
         # 只在「虚拟 tick」前进时计提一次：达标后自动 4 倍速让真实 tick 走得快，
@@ -2133,6 +2148,9 @@ class Engine:
                 if self.roll_state().get("roll_left", 1) <= 0:
                     self.roll_stop()
                 return self.state()
+            if self.s["tick"] == 0:
+                self.s["opening_frame"] = [0, round(self.equity(), 2), round(self._elapsed(), 3),
+                                           len(self.s["trades"]), self.s.get("event_seq", 0)]
             if manual:
                 # 手动推进与自然推进一致，同样消耗会话时间
                 self.s["created_at"] -= TICK_SECONDS
@@ -2151,6 +2169,8 @@ class Engine:
                 self._event("净值达到目标 %.0f，比赛继续（想锁定利润请平仓）" % eq, "target")
             ml = self.margin_level()
             self.s["equity_curve"].append({"seconds": round(self._elapsed(), 3), "tick": self.s["tick"], "equity": round(eq, 2),
+                                           "trade_count": len(self.s["trades"]),
+                                           "event_seq": self.s.get("event_seq", 0),
                                            "before": before, "exposure": round(self._account_notional(), 2),
                                            "target": round(self.s["target"], 2),
                                            "margin_level": round(ml, 4) if ml is not None else None})
@@ -2473,7 +2493,7 @@ class Engine:
         }
 
     @_writing
-    def fast_forward(self, seconds=None):
+    def fast_forward(self, seconds=None, *, stop_on_warning=False):
         """快进一个档位：300 秒（5 分钟）或 180 秒（3 分钟）。
 
         每局总额度 900 秒，两档可混用。每次之后按刚用的那一档冷却
@@ -2506,6 +2526,9 @@ class Engine:
                 return {"ok": False, "ff": p,
                         "error": "额度不足：剩余 %.0f 秒，本档需要 %d 秒（该次不执行）" % (
                             p["remain"], sec)}
+            if type(stop_on_warning) is not bool:
+                return {"ok": False, "error": "stop_on_warning 必须为布尔值"}
+            stopped = False
             steps = sec // TICK_SECONDS
             self._fast_forward_active = True
         done = 0
@@ -2515,6 +2538,9 @@ class Engine:
                 with LOCK:
                     if self.s.get("finished"):
                         break
+                    if stop_on_warning and self.s["tick"] < self.s.get("huge_wave_warn_until", 0):
+                        stopped = True
+                        break
                     # 先记快进账，再推进可能写出结算报告的行情步。
                     if done == 0:
                         self.s.setdefault("ff_records", []).append(0)
@@ -2522,6 +2548,9 @@ class Engine:
                     self.s["ff_used"] += TICK_SECONDS
                     self.s["ff_records"][-1] = done * TICK_SECONDS
                     self.tick(manual=True)
+                    if stop_on_warning and not self.s["finished"] and self.s["tick"] < self.s.get("huge_wave_warn_until", 0):
+                        stopped = True
+                        break
                 time.sleep(0)
         finally:
             with LOCK:
@@ -2533,6 +2562,8 @@ class Engine:
                 state = self.state()
         response = {"ok": not state["finished"], "ticks": done,
                     "seconds": done * TICK_SECONDS, "state": state, "ff": state["ff"]}
+        if stopped:
+            response["stopped_by"] = "huge_wave"
         if state["finished"]:
             response["error"] = "本局在快进过程中已结束"
         return response
@@ -3406,7 +3437,7 @@ class Engine:
             # 每次 /state 都算两遍 MDD/Sharpe（各遍历一遍权益曲线）是纯浪费：
             # 观众席 300ms 轮询一次，等于每秒白烧 6 次全量重算。
             _m = self._metrics()
-            return {
+            view = {
                 "tick": self.s["tick"],
                 "session_id": self.s.get("session_id", ""),
                 "abnormal_exits": int(self.s.get("abnormal_exits", 0)),
@@ -3521,7 +3552,7 @@ class Engine:
                 "elapsed_seconds": int(self._elapsed()),
                 "unnamed": bool(self.s.get("unnamed")),
                 "events_on": bool(self.s.get("events_on", True)),
-                # 一大波预警：观众席据此决定要不要出横幅、要不要播 系统提示音。
+                # 一大波预警：观众席据此决定要不要出横幅、要不要发系统通知。
                 # show 只在预警那一 tick 为真（演出期与已爆发后都为假），
                 # 所以观众席不会因为轮询间隔错过它，也不会重复播放。
                 "huge_wave": {
@@ -3537,6 +3568,12 @@ class Engine:
                 "clock_cheat": bool(self.s.get("clock_cheat")),
                 "disqualified": not self._qualified(),
             }
+            view["arena_round"] = self.s.get("arena_round", 0)
+            view["commentary"] = commentary(view)
+            if view["arena_round"]:
+                line = view["commentary"]
+                line["headline"] = f'第{view["arena_round"]}轮 · ' + line["headline"]
+            return view
 
     def rules(self):
         return {
@@ -3613,7 +3650,7 @@ class Engine:
                 "POST /close": {"pair": "AURA/CORE", "lots": "省略或填 0 则全平匹配持仓", "side": "可选，LONG 或 SHORT"},
                 "POST /close_all": {},
                 "POST /roll/start": {},
-                "POST /fastforward": {"seconds": "300（5 分钟）或 180（3 分钟），必填"},
+                "POST /fastforward": {"seconds": "300（5 分钟）或 180（3 分钟），必填", "stop_on_warning": "可选布尔值，true 表示遇大波预警返回"},
                 "POST /loan": {"amount": 100000},
                 "POST /repay": {"amount": 100000},
                 "POST /slot": {"amount": 1000},

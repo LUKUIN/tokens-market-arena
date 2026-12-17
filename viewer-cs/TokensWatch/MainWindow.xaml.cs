@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Media;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -126,7 +125,8 @@ public partial class MainWindow : Window
     private static bool Motion => SystemParameters.ClientAreaAnimation &&
         Environment.GetEnvironmentVariable("TM_REDUCE_MOTION") != "1";
     private static bool Muted => Environment.GetEnvironmentVariable("TM_MUTE") == "1";
-    private SoundPlayer? _waveSound;
+    private readonly WaveNotice _notice = new();
+    private readonly WaveAlerts _alerts;
     private readonly Dictionary<string, string> _challengeStates = new();
     private string? _taskSignature;
 
@@ -145,6 +145,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _alerts = new WaveAlerts((title, body) => _notice.Show(
+            new System.Windows.Interop.WindowInteropHelper(this).Handle, title, body, Muted));
         DisplayProfile.Configure(this, MainLayout, ApplyDisplayLayout);
 
         _waveTimer.Tick += (_, _) => HideHugeWave();
@@ -171,7 +173,7 @@ public partial class MainWindow : Window
             _uiTimer.Stop();
             _assistTimer.Stop();
             _waveTimer.Stop();
-            _waveSound?.Dispose();
+            _notice.Dispose();
             _client.Dispose();
         };
     }
@@ -262,11 +264,22 @@ public partial class MainWindow : Window
 
     // ==================== 渲染 ====================
 
+    private void LiveNote_Click(object sender, RoutedEventArgs e)
+    {
+        if (LiveNote.ToolTip is string text)
+            MessageBox.Show(this, text, "场上解说", MessageBoxButton.OK);
+    }
+
     private void Render(WatchState st)
     {
+        LiveNote.Visibility = st.Commentary == null ? Visibility.Collapsed : Visibility.Visible;
+        LiveTitle.Foreground = Theme.Blue;
+        LiveTitle.Text = st.Commentary?.GetValueOrDefault("headline") + "  ↗";
+        LiveNote.ToolTip = st.Commentary?.GetValueOrDefault("detail");
         // ---------- 一大波预警（PvZ 演出移植）----------
         // 放在最前面：预警是全屏级事件，任何其它数据都不该抢先写它。
         RenderHugeWave(st);
+        _alerts.Update(st);
 
         // ---------- 挑战任务（PvZ2 Level Objectives 移植）----------
         RenderChallenge(st);
@@ -712,7 +725,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// 一大波预警的渲染入口。
     /// 引擎侧 _roll_huge_wave() 是三段式：预警 tick 把 show 置真 → 静默 2 tick → 成批爆发。
-    /// 这里只负责第一段「出横幅 + 播音效」；第三段爆发走的是普通事件流，由活动流展示。
+    /// 这里只负责第一段的横幅；第三段爆发走的是普通事件流，由活动流展示。
     /// </summary>
     private void RenderHugeWave(WatchState st)
     {
@@ -880,19 +893,6 @@ public partial class MainWindow : Window
                 Keys((0,1.6), (90,1.36), (160,.87), (235,1.08), (360,1)));
             HugeWaveBanner.BeginAnimation(OpacityProperty, Keys((0,0), (65,.93), (110,1)));
         }
-        if (Muted) return;
-        try
-        {
-            if (_waveSound == null)
-            {
-                var resource = Application.GetResourceStream(new Uri("/TokensWatch;component/wave-alert.wav", UriKind.Relative));
-                if (resource == null) return;
-                _waveSound = new SoundPlayer(resource.Stream);
-                _waveSound.Load();
-            }
-            _waveSound.Play();
-        }
-        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
     }
 
     private void HideHugeWave()

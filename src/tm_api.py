@@ -164,7 +164,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/assist/inbox":
             return self._send(ENGINE.assist_inbox())
         if path == "/rules":
-            return self._send(ENGINE.rules())
+            rules = ENGINE.rules()
+            if ENGINE.s.get("arena"):
+                rules["同场赛"] = "请拒绝附加挑战再定档。赛程锁定身份、难度与规则，禁止重开、暂停、场外援助和切换特殊事件。"
+            return self._send(rules)
         if path == "/state":
             q = parse_qs(urlparse(self.path).query or "")
             raw = (q.get("history", ["1"])[0] or "1").strip().lower()
@@ -195,6 +198,10 @@ class Handler(BaseHTTPRequestHandler):
                 pass
 
     def _route_post(self, path, b):
+        if ENGINE.s.get("arena") and path in {
+            "/challenge/accept", "/special", "/assist/enable", "/reset", "/trader", "/pause"
+        }:
+            return self._send({"ok": False, "error": "同场赛已锁定规则，请拒绝附加挑战后定档。"})
         # 「活动」由引擎方法自己记账（见 tm_engine._writing）：路由层不再维护
         # 第二份路径清单，也就不存在「新增写接口忘了加进来」这个漏点。
         trade = {
@@ -255,7 +262,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/begin":
             return self._send(ENGINE.begin())
         if path == "/fastforward":
-            return self._send(ENGINE.fast_forward(b.get("seconds")))
+            return self._send(ENGINE.fast_forward(b.get("seconds"), stop_on_warning=b.get("stop_on_warning", False)))
         if path == "/roll/stop":
             return self._send(ENGINE.roll_stop())
         if path == "/roll/start":
@@ -281,7 +288,7 @@ def _auto_tick():
             # ENGINE.s 是 dict，getattr(dict, "hit_at_tick") 恒为 None ——
             # 旧写法让达标后的 TAIL_SPEED 加速从来没生效过，看起来像「后半程卡住」。
             if (ENGINE.s or {}).get("hit_at_tick") is not None:
-                speed = max(1.0, float(os.environ.get("TM_TAIL_SPEED") or TAIL_SPEED))
+                speed = ENGINE.s.get("tail_speed", TAIL_SPEED)
         except Exception:
             speed = 1.0
         time.sleep(TICK_SECONDS / speed)

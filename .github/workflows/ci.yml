@@ -13,10 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 测试矩阵，不是运行要求。**运行时固定 Python 3.14**，见 AGENTS.md。
-        # 3.11 / 3.13 用来验证 run.py 的版本守卫确实会拦下来；
-        # 3.14 是唯一支持版本，必须真正跑通全部测试（v1.2.13 起加入）。
-        python: ["3.11", "3.13", "3.14"]
+        python: ["3.11", "3.12", "3.13", "3.14"]
 
     steps:
       - uses: actions/checkout@v4
@@ -25,31 +22,11 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
-      - name: 版本守卫（非 3.14 拦下，3.14 放行）
-        shell: bash
-        run: |
-          set +e
-          python run.py state > /dev/null 2>&1
-          rc=$?
-          echo "guard exit code: $rc"
-          if [ "${{ matrix.python }}" = "3.14" ]; then
-            # 收紧：不只是「没被拦下」，必须真的正常退出。
-            # 原先只断言 rc != 2，进程以 rc=1 崩溃（import 失败、语法错误）也能放行。
-            if [ "$rc" -ne 0 ]; then
-              echo "::error::唯一支持的运行时应能正常执行 run.py state，实际退出码 $rc"
-              exit 1
-            fi
-            echo "版本守卫放行 3.14，命令正常退出（rc=0）"
-          else
-            if [ "$rc" -ne 2 ]; then
-              echo "::error::版本守卫失效：期望退出码 2，实际 $rc"
-              exit 1
-            fi
-            echo "版本守卫 OK：非 3.14 被拦下（退出码 2）"
-          fi
+      - name: 启动入口
+        run: python run.py state
 
       - name: 语法检查
-        run: python -m py_compile run.py bench.py src/tm_engine.py src/tm_api.py src/tm_watch_ai.py src/scratchpad.py
+        run: python -m py_compile run.py arena.py bench.py src/tm_engine.py src/tm_api.py src/tm_watch_ai.py src/scratchpad.py
 
       - name: 引擎冒烟（临时目录，不碰仓库）
         shell: python

@@ -40,3 +40,9 @@ viewer-cs/**/bin/Debug/
 viewer-cs/**/bin/**/*.pdb
 viewer-cs/**/bin/**/*.cache
 viewer-cs/**/bin/**/wpftmp/
+
+# Private local wave override
+hugewave.wav
+
+# Local arena schedules, seats and reports
+/seasons/

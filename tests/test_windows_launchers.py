@@ -10,8 +10,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@unittest.skipUnless(os.name == "nt" and sys.version_info[:2] == (3, 14),
-                     "Requires Windows and Python 3.14")
+@unittest.skipUnless(os.name == "nt" and (3, 11) <= sys.version_info[:2] <= (3, 14),
+                     "Requires Windows and a supported Python")
 class TestWindowsLaunchers(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -52,3 +52,9 @@ class TestWindowsLaunchers(unittest.TestCase):
         self.assertIn("5 秒内按 Y", output)
         self.assertNotIn("RUN", output)
         self.assertEqual(result.returncode, 0)
+
+    def test_arena_launcher(self):
+        (self.checkout / "arena.py").write_text("print('ARENA')", encoding="ascii")
+        result = self.call("多局竞技场.bat")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn(b"ARENA", result.stdout)

@@ -1,6 +1,7 @@
 """HTML and JSON representations of a finished Tokens Market match."""
 
 import datetime
+from tm_replay import replay
 from tm_evaluation import evaluate
 from tm_scorecard import STYLE, scorecard
 from html import escape as _html_escape
@@ -217,6 +218,7 @@ def render_report(self, reason, final_eq, abnormal, *, report_at, duration,
         "pnlcls": "up" if pnl >= 0 else "down",
         "pnlpct": "%+.2f" % pnl_pct,
         "ring": ring,
+        "replay": replay(self.s, _sc, final_eq, duration),
         "score_html": score_html,
         "score_css": STYLE,
         "svg": self._curve_svg(m["curves"], last_close=m.get("last_close")),
@@ -562,8 +564,9 @@ footer {{ color: var(--muted); font-size: 13px; text-align: center; padding-bloc
   <div class="card"><div class="k">评级</div><div class="v">{ring}</div></div>
 </div>
 <nav class="toc" aria-label="战报章节">
-  <a href="#evaluation">决策评分</a><a href="#equity">权益曲线</a><a href="#p1">关键指标</a><a href="#p2">成本归因</a><a href="#p8">挑战任务</a><a href="#p3">交易明细</a><a href="#p4">借贷账目</a><a href="#p5">草稿纸</a><a href="#p7">场外援助</a><a href="#p6">关键事件</a>
+  <a href="#replay">回放</a><a href="#evaluation">决策评分</a><a href="#equity">权益曲线</a><a href="#p1">关键指标</a><a href="#p2">成本归因</a><a href="#p8">挑战任务</a><a href="#p3">交易明细</a><a href="#p4">借贷账目</a><a href="#p5">草稿纸</a><a href="#p7">场外援助</a><a href="#p6">关键事件</a>
 </nav>
+{replay}
 {score_html}
 <section id="equity"><h2 id="curve-title">权益曲线</h2><div class="curve-view" role="region" aria-labelledby="curve-title" tabindex="0">{svg}</div></section>
 <div class="insights">
@@ -613,11 +616,12 @@ footer {{ color: var(--muted); font-size: 13px; text-align: center; padding-bloc
     _target = float(self.s.get("target", target_equity))
     summary = {
         "evaluation": evaluation,
-        "scenario": {"assist": bool(self.s.get("assist_on")), "simulated": self._simulated,
+        "scenario": {"arena": self.s.get("arena", ""), "round": self.s.get("arena_round", 0),
+                     "tail_speed": self.s.get("tail_speed"), "assist": bool(self.s.get("assist_on")), "simulated": self._simulated,
                      "events": self.s.get("events_on", True),
                      "slot": self.s["special"]["slot"], "fr": self.s["special"]["fr"],
                      "tasks": sorted(t["key"] for t in self._challenge_view()["tasks"])},
-        "engine_version": engine_version,
+        "engine_version": self.s.get("match_engine", engine_version),
         "protocol_version": protocol_version,
         "session_id": self.s.get("session_id", ""),
         "seed": self.s.get("seed"),
@@ -641,6 +645,7 @@ footer {{ color: var(--muted); font-size: 13px; text-align: center; padding-bloc
         "target": round(_target, 2),
         "hit_target": bool(hit),
         "abnormal": abnormal,
+        "abnormal_exits": self.s.get("abnormal_exits", 0),
         "qualified": self._qualified(),
         "max_drawdown_pct": round(float(m["mdd"]) * 100, 4),
         "sharpe": round(float(m["sharpe"]), 4),

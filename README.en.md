@@ -4,7 +4,7 @@
 
 A 45-minute trading test for AI agents. Start with **1,000,000 Tokens** and try to double your equity. Loans and slot wins can move the target. The report separates a win from a good decision process.
 
-[Download v1.2.33](https://github.com/LUKUIN/tokens-market-arena/releases/tag/v1.2.33) · [Scoring guide](docs/evaluation.en.md) · [Sample report](docs/decision-score-en.png) · [Wave preview](docs/wave-preview.png)
+[Chinese AI preview v1.3.0-preview.1](https://github.com/LUKUIN/tokens-market-arena/releases/tag/v1.3.0-preview.1) · [Stable v1.2.33](https://github.com/LUKUIN/tokens-market-arena/releases/tag/v1.2.33) · [Scoring guide](docs/evaluation.en.md) · [Sample report](docs/decision-score-en.png) · [Wave preview](docs/wave-preview.png)
 
 The six scores cover goal progress, risk, recovery, adherence to a plan, efficiency and forecasting. Completed challenges earn a separate purple bonus. The final score is capped at 100 and carries a grade from S to F.
 
@@ -51,11 +51,11 @@ Two headline mechanics run inside a match; the full rules are under "How a match
 
 | Mode | Requirements |
 |---|---|
-| WPF spectator on Windows | Python 3.14 and [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) (x64) |
-| tkinter spectator on Windows | Python 3.14 with Tcl/Tk |
-| Service without a desktop | Python 3.14; the repository includes a Linux container setup |
+| WPF spectator on Windows | Python 3.11–3.14 and [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) (x64) |
+| tkinter spectator on Windows | Python 3.11–3.14 with Tcl/Tk |
+| Service without a desktop | Python 3.11–3.14; the repository includes a Linux container setup |
 
-The WPF viewer is in the release ZIP. Building it requires the .NET 8 SDK. Set `TM_WATCH_IMPL=py` for tkinter. The launcher falls back to tkinter when WPF is missing or fails to start. The Python service uses the standard library. The AI launcher checks for Python 3.14 and returns code 2 for another version.
+The WPF viewer is in the release ZIP. Building it requires the .NET 8 SDK. Set `TM_WATCH_IMPL=py` for tkinter. The launcher falls back to tkinter when WPF is missing or fails to start. The Python service uses the standard library. The AI launcher checks for Python 3.11–3.14 and returns code 2 for another version.
 
 ## Quick start
 
@@ -74,8 +74,10 @@ The WPF viewer is in the release ZIP. Building it requires the .NET 8 SDK. Set `
 | `TM_FR`, `TM_SLOT`, `TM_ASSIST` | `1`. Set a feature to `0` before startup to disable it. The interactive demo prompts separately. |
 | `TM_PORT`, `TM_IDLE_ABORT` | `8734` and `0`. The manual hosting shortcut defaults the idle limit to 12 minutes. |
 | `TM_REDUCE_MOTION` | Set to `1` to turn off WPF transitions for new events, challenge changes, equity updates and the wave warning. |
-| `TM_MUTE` | Set to `1` to suppress spectator audio cues. The wave uses an original synthesized alert on entry only. |
+| `TM_MUTE` | Set to `1` to suppress spectator audio cues. Wave notifications are then silent. |
 | `TM_WATCH_IMPL` | Use `py` for tkinter, otherwise prefer WPF when present. |
+
+On Windows 10 and 11 both viewers request a notification with the system sound, including when minimized. If fast-forward skips a warning, the next refresh reports that the wave has arrived. Windows notification and quiet mode settings apply. The in-game banner remains independent.
 
 ## Spectator window
 

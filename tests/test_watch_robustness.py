@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
-IS_RUNNABLE = sys.version_info[:2] == (3, 14)
+IS_RUNNABLE = (3, 11) <= sys.version_info[:2] <= (3, 14)
 
 
 def _read(rel):
@@ -52,7 +52,7 @@ class TestCleanup(unittest.TestCase):
             self.assertTrue((reports / "history.html").is_file())
 
 
-@unittest.skipUnless(IS_RUNNABLE, "run.py 的版本守卫只允许 Python 3.14 导入，其余版本 import 即退出 2")
+@unittest.skipUnless(IS_RUNNABLE, "需要 Python 3.11–3.14")
 class TestLocalProxyBypass(unittest.TestCase):
     def test_opener_has_no_proxy_handler(self):
         import run

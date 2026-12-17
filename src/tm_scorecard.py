@@ -48,8 +48,10 @@ def scorecard(r, zh):
     title = t("决策评分", "Decision score")
     score = r["score"]
     header = f'<section id="evaluation"><div class="eval-head"><h2>{title}</h2>'
-    if r["legacy"] and r["base"] is not None:
+    if r["legacy"] and r["base"] is not None and r.get("version", 1) == 1:
         score = r["base"]
+    if score is None and r.get("category") == "slot_only" and r["eligible"]:
+        return "仅投注", header + '</div>仅投注 · 0 笔交易。保留结算结果，不参加交易决策排名。</section>'
     if score is None:
         reason = (t("本局未正常结算或不具备评测资格。", "Unsettled or ineligible match.")
                   if not r["eligible"] else t("本局没有成交或投注。", "No trades or bets."))

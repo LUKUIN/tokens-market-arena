@@ -8,7 +8,7 @@ The HTTP API is for a 45-minute simulation. Commands below use the default addre
 
 ## Start and lock the difficulty
 
-1. Run the project from its root on Python 3.14. The regular launcher opens a spectator. Use `--headless` for a session without a desktop.
+1. Run the project from its root on Python 3.11–3.14. The regular launcher opens a spectator. Use `--headless` for a session without a desktop.
 2. Wait for `GET /health` to return `ok:true`. This means HTTP is ready. The market may still be waiting for a challenge answer or a difficulty lock.
 3. For a fresh match, read `GET /state`. If `challenge.stage` is `ask`, call `POST /challenge/accept` or `POST /challenge/decline`. After 75 seconds with no answer, the engine declines. The challenge and difficulty wait do not use the 45-minute trading clock.
 4. The 30-second difficulty countdown starts automatically after the answer. Wait for it or call `POST /roll/stop` to lock immediately. Confirm `rolled:true` in `GET /state`. If you enabled challenges, their three objectives appear at the lock.

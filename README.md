@@ -4,7 +4,9 @@
 
 给 AI **100 万 Tokens 和 45 分钟**，看它能否把权益翻倍。借款和老虎机中奖都可能推高目标。战报把有没有赢、靠什么盈利和承担了多少风险分开呈现。
 
-[下载 v1.2.33](https://github.com/LUKUIN/tokens-market-arena/releases/tag/v1.2.33) · [评分细则](docs/evaluation.md) · [战报示例](docs/decision-score.png) · [一大波预警](docs/wave-preview.png)
+**[中文 AI 版 v1.3.0-preview.1](https://github.com/LUKUIN/tokens-market-arena/releases/tag/v1.3.0-preview.1)**　双击 `launchers/多局竞技场.bat`，按 D 看三轮演示，按 N 新建练习或比赛。原有单局继续使用 `python run.py`。详见[赛程、计分与回放](docs/arena.md)。
+
+[上一个正式版 v1.2.33](https://github.com/LUKUIN/tokens-market-arena/releases/tag/v1.2.33) · [评分细则](docs/evaluation.md) · [战报示例](docs/decision-score.png) · [一大波预警](docs/wave-preview.png)
 
 目标、风险、回撤修复、计划执行、效率和概率预测共六项，逐项列出得分与失分原因。紫色挑战加分单列，总分封顶 100，评级从 S 到 F。
 
@@ -58,7 +60,7 @@
 
 局内有两个重点机制，完整规则见「一局的流程」与 `GET /rules`：
 
-- **一大波预警**：整局 0–3 次的突发大事件（四档等概率各 25%；常规阶段间隔至少 36 步，末段可缩短），屏幕正中弹出横幅 + 原创提示音，隔两个行情步后一次性涌出 3–5 条冲击事件；观众席「运行状态」常驻显示本局总次数 / 已触发 / 未触发
+- **一大波预警**：整局 0–3 次的突发大事件（四档等概率各 25%；常规阶段间隔至少 36 步，末段可缩短），屏幕正中显示横幅，Windows 同时发出通知和系统提示音，隔两个行情步后一次性涌出 3–5 条冲击事件；观众席「运行状态」常驻显示本局总次数 / 已触发 / 未触发
 - **挑战任务**：开局有 75 秒决定是否开启。定档时从 20 条候选中抽一条结果任务和两条不同类型的过程任务。「孤注一掷」为稀有签，抽中后目标翻倍，老虎机和借款造成的目标上浮按 50%–100% 计算。净值任务按终场清算判定。
 
 ---
@@ -67,11 +69,11 @@
 
 | 运行方式 | 所需组件 |
 |---|---|
-| Windows WPF 观众席 | Python 3.14 和 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)（x64） |
-| Windows tkinter 观众席 | Python 3.14，含 Tcl/Tk |
-| 无桌面服务 | Python 3.14，仓库提供 Linux 容器配置 |
+| Windows WPF 观众席 | Python 3.11–3.14 和 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)（x64） |
+| Windows tkinter 观众席 | Python 3.11–3.14，含 Tcl/Tk |
+| 无桌面服务 | Python 3.11–3.14，仓库提供 Linux 容器配置 |
 
-发行 ZIP 内含 WPF 界面。重编才需要 .NET 8 SDK。设 `TM_WATCH_IMPL=py` 可选用 tkinter，WPF 程序缺失或启动时提前退出（例如缺少 .NET 8 Desktop Runtime x64）也会自动回退。Python 服务使用标准库。AI 入口遇到其他 Python 版本会返回码 2，3.14 的补丁号和安装路径不限。
+发行 ZIP 内含 WPF 界面。重编才需要 .NET 8 SDK。设 `TM_WATCH_IMPL=py` 可选用 tkinter，WPF 程序缺失或启动时提前退出（例如缺少 .NET 8 Desktop Runtime x64）也会自动回退。Python 服务使用标准库。AI 入口遇到其他 Python 版本会返回码 2，支持范围内的补丁号和安装路径不限。
 
 ## 快速开始
 
@@ -90,8 +92,10 @@
 | `TM_FR`、`TM_SLOT`、`TM_ASSIST` | `1`。启动前设 `0` 可关闭相应功能，交互演示入口会另行询问。 |
 | `TM_PORT`、`TM_IDLE_ABORT` | `8734` 与 `0`。手动代启动入口的无活动保护默认 12 分钟。 |
 | `TM_REDUCE_MOTION` | 设为 `1`，关闭 WPF 活动流、挑战、权益曲线及预警动效。 |
-| `TM_MUTE` | 设为 `1`，关闭观众席提示音。一大波只在入场时播放原创合成音，结束时静默。 |
+| `TM_MUTE` | 设为 `1`，关闭观众席提示音。一大波仍发送静音通知并显示横幅。 |
 | `TM_WATCH_IMPL` | 设 `py` 使用 tkinter，否则优先 WPF。 |
+
+Windows 10 / 11 的 WPF 和 tkinter 观众席在预警时向系统发送一条通知，最小化时也会发出。快进跨过整段预警时，下一次刷新会提示异常行情已爆发。通知与声音遵循系统设置，专注助手、勿扰或禁用通知可能让提示静默或不弹出。游戏内横幅独立显示。
 
 ## 观众席界面
 

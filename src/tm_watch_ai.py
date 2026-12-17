@@ -19,6 +19,7 @@ from tkinter import ttk, messagebox
 import urllib.request
 
 from tm_watch_display import WindowsDisplay, enable_physical_pixels
+from tm_wave_notice import WaveAlerts, WindowsNotice
 
 # 服务端端口可以变（run.py 的 TM_PORT 或命令行参数），观众席必须跟着走，
 # 否则服务在 8740 而这里连 8734，界面会永远停在「等待服务启动」。
@@ -226,8 +227,9 @@ class Watch:
     def _set_size(self, size):
         self.W, self.H = size
         self.V = 1.0 if self.H >= 1000 else (0.84 if self.H >= 860 else 0.72)
+        self._compact = self.H < 820 or self.W < 1450
         self._chart_height = 236 if self.H >= 1000 else (180 if self.H >= 860 else 130)
-        self._position_rows = 7 if self.H >= 1000 else (4 if self.H >= 860 else 2)
+        self._position_rows = 7 if self.H >= 1000 else (3 if self.H >= 860 else 1)
         # Keep point-based Tk fonts at a physical 96-DPI baseline.
         self.root.tk.call("tk", "scaling", 4 / 3 * min(1, self.W / 1280, self.H / 720))
 
@@ -290,6 +292,10 @@ class Watch:
                                  bg=TOPBAR, fg="#D6DFEC")
         self.lbl_slot.pack(side="left", padx=(10, 0))
         self._last_special = None
+        self._notice = WindowsNotice(root.winfo_id())
+        self._notice_timeout = None
+        self._wave_alerts = WaveAlerts(self._notify_wave)
+        root.bind("<Destroy>", self._close_notice, add="+")
         self._wave_label = None
         self._assist_pend = []
         self._assist_seen = set()
@@ -366,10 +372,18 @@ class Watch:
 
         left = card(mid)
         left.pack(side="left", fill="both", expand=True)
-        self._section_title(left, "权益曲线（Tokens）")
+        header = tk.Frame(left, bg=CARD)
+        header.pack(fill="x", padx=14, pady=2 if self._compact else 6)
+        tk.Label(header, text="权益曲线", font=FONT, bg=CARD, fg=TEXT).pack(side="left")
+        self._context = ""
+        self._live = tk.Button(header, text="", font=FONT_SMALL, fg=BLUE,
+                               bg=CARD, relief="flat", bd=0, cursor="hand2",
+                               command=lambda: messagebox.showinfo("场上解说", self._context))
+        self._live.pack(side="right", fill="x", expand=True, anchor="e")
         self.equity_canvas = tk.Canvas(left, bg=CARD, height=self._chart_height, bd=0,
                                        highlightthickness=0)
         self.equity_canvas.pack(fill="both", expand=True, padx=14, pady=(0, 5))
+        self.equity_canvas.bind("<Configure>", lambda event: self._draw_equity())
 
         # 右栏只放引擎真实给出的状态，不编造请求数/延迟这类没有数据源的值。
         right = card(mid)
@@ -385,12 +399,12 @@ class Watch:
                 ("ff", "快进额度"),
                 ("special", "全局事件")):
             _row = tk.Frame(right, bg=CARD)
-            _row.pack(fill="x", padx=14, pady=2)
+            _row.pack(fill="x", padx=14, pady=1)
             tk.Label(_row, text=_title, font=FONT_TINY, bg=CARD, fg=MUTED,
-                     anchor="w").pack(anchor="w")
+                     anchor="w").pack(side="left")
             _val = tk.Label(_row, text="—", font=FONT_SMALL, bg=CARD, fg=TEXT,
                             anchor="w", justify="left", wraplength=262)
-            _val.pack(anchor="w")
+            _val.pack(side="right")
             self._panel_rows[_key] = _val
 
         # ---------- 持仓明细（全宽） ----------
@@ -437,15 +451,9 @@ class Watch:
         # 空仓占位：真正没有持仓、也没有近期成交时，收起表格换成一句明确的空状态，
         # 避免「（空仓）」一行加一大片空白。有近期成交时仍用表格显示成交。
         self.hold_empty = tk.Frame(hold, bg=CARD)
-        tk.Label(self.hold_empty, text="◇", font=(FONT[0], 17), bg=CARD,
-                 fg="#C2C8D2").pack(pady=(12, 0))
-        tk.Label(self.hold_empty, text="当前没有持仓", font=(FONT[0], 11, "bold"),
-                 bg=CARD, fg=TEXT).pack(pady=(4, 1))
-        tk.Label(self.hold_empty, text="Agent 尚未开仓，或所有持仓均已平仓",
-                 font=FONT_SMALL, bg=CARD, fg=MUTED).pack()
         self.hold_empty_n = tk.Label(self.hold_empty, text="0 个活跃持仓",
                                      font=FONT_TINY, bg=CARD, fg="#8A94A6")
-        self.hold_empty_n.pack(pady=(3, 12))
+        self.hold_empty_n.pack(pady=(2, 8))
         self._hold_mode = None
 
         # ---------- 底部：报价台 + 活动流 ----------
@@ -454,7 +462,8 @@ class Watch:
         bottom.pack(side="bottom", fill="x", padx=14, pady=(0, 6))
         hold.pack(side="bottom", fill="x", padx=14, pady=(0, 6))
         mid.pack(fill="both", expand=True, padx=14, pady=(0, 6))
-        self._section_title(bottom, "报价台")
+        if not self._compact:
+            self._section_title(bottom, "报价台")
 
         self._quote_grid = tk.Frame(bottom, bg=CARD)
         self._quote_grid.pack(fill="x", padx=12, pady=(0, 4))
@@ -483,7 +492,7 @@ class Watch:
         feed_head = tk.Frame(bottom, bg=CARD)
         feed_head.pack(fill="x")
         tk.Label(feed_head, text="活动流", font=FONT, bg=CARD, fg=TEXT, anchor="w",
-                 padx=14, pady=max(3, int(7 * self.V))).pack(side="left")
+                 padx=14, pady=2 if self._compact else 6).pack(side="left")
         self.btn_log_more = tk.Button(
             feed_head, text="更多", command=self._show_log_panel,
             font=FONT_TINY, bd=0, relief="flat", cursor="hand2",
@@ -492,8 +501,8 @@ class Watch:
         self.btn_log_more.pack(side="right", padx=(0, 12),
                                pady=max(2, int(3 * self.V)))
 
-        log_wrap = tk.Frame(bottom, bg=CARD)
-        log_wrap.pack(fill="x", padx=0, pady=(0, 10))
+        log_wrap = tk.Frame(feed_head, bg=CARD)
+        log_wrap.pack(side="left", expand=True, fill="x")
         self.log_text = tk.Text(log_wrap, bg=CARD, fg=MUTED, font=FONT_LOG, bd=0,
                                 height=1, insertbackground=TEXT,
                                 padx=14, pady=3,
@@ -509,7 +518,7 @@ class Watch:
                padx=(0, 8) if col < 3 else (0, 0), pady=2)
         tk.Label(c, text=title, font=FONT_SMALL, bg=CARD, fg=MUTED).pack(
             anchor="w", padx=14, pady=(6, 0))
-        v = tk.Label(c, text="—", font=FONT_BIG, bg=CARD, fg=color)
+        v = tk.Label(c, text="—", font=(FONT[0], 17, "bold") if self._compact else FONT_BIG, bg=CARD, fg=color)
         v.pack(anchor="w", padx=14)
         v.detail = tk.Label(c, text="—", font=FONT_SMALL, bg=CARD, fg=MUTED)
         v.detail.pack(anchor="w", padx=14, pady=(0, 5))
@@ -517,7 +526,7 @@ class Watch:
 
     def _section_title(self, parent, text):
         tk.Label(parent, text=text, font=FONT, bg=CARD, fg=TEXT, anchor="w",
-                 padx=14, pady=max(3, int(7 * self.V))).pack(fill="x")
+                 padx=14, pady=2 if self._compact else 6).pack(fill="x")
 
     # ------------------------------------------------------------ 刷新
     def refresh(self):
@@ -777,6 +786,17 @@ class Watch:
         txt.yview_moveto(0.0)
         win.after(80, lambda: txt.yview_moveto(0.0))
 
+    def _close_notice(self, event=None):
+        if event is None or event.widget is self.root:
+            self._notice.close()
+            self._notice_timeout = None
+
+    def _notify_wave(self, title, message):
+        if self._notice.show(title, message, muted=os.environ.get("TM_MUTE") == "1"):
+            if self._notice_timeout is not None:
+                self.root.after_cancel(self._notice_timeout)
+            self._notice_timeout = self.root.after(15000, self._close_notice)
+
     def _render_wave(self, wave):
         if not wave.get("warning", wave.get("show")):
             if self._wave_label is not None:
@@ -791,16 +811,13 @@ class Watch:
                                     bg="#241619", fg="#FF645B")
         self._wave_label.place(relx=.5, rely=.5, anchor="center")
         self._wave_label.after(3500, self._wave_label.place_forget)
-        if os.environ.get("TM_MUTE") != "1":
-            try:
-                import winsound
-                winsound.PlaySound(os.path.join(os.path.dirname(__file__), "wave-alert.wav"),
-                                   winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
-            except (ImportError, RuntimeError):
-                pass
 
     def _render(self, st):
+        live = st.get("commentary") or {}
+        self._context = live.get("detail", "")
+        self._live.configure(text=live.get("headline", "") + ("  ↗" if self._context else ""))
         self._render_wave({} if st.get("finished") else st.get("huge_wave") or {})
+        self._wave_alerts.update(st)
         self.st = st
         trader = st.get("trader") or "访客"
         mode = "已开启随机事件" if st.get("events_on", True) else "理想情况"
@@ -1071,8 +1088,12 @@ class Watch:
             chg = (q["price"] / base - 1) * 100 if base else 0
             arrow = "▲" if chg > 0.0005 else ("▼" if chg < -0.0005 else "·")
             color = GREEN if chg > 0.0005 else (RED if chg < -0.0005 else MUTED)
-            name_lbl.config(text="%s  %s" % (sym, q["name"]), fg=TEXT)
-            val_lbl.config(text="%.4f  %s %+.2f%%" % (q["price"], arrow, chg), fg=color)
+            if self._compact:
+                name_lbl.config(text=sym.split("/")[0], font=FONT_TINY)
+                val_lbl.config(text="%.4f %+.1f%%" % (q["price"], chg), font=FONT_TINY, fg=color)
+            else:
+                name_lbl.config(text="%s  %s" % (sym, q["name"]), fg=TEXT, font=FONT_SMALL)
+                val_lbl.config(text="%.4f  %s %+.2f%%" % (q["price"], arrow, chg), font=FONT_MONO, fg=color)
             if _fresh:
                 self._draw_spark(spark, h, color)
 
@@ -1339,23 +1360,12 @@ class Watch:
             return
 
         eqs = [p["equity"] for p in self.curve]
-        # 固定刻度：以 50 万为步长。0 / 100 万（本金）/ 200 万（目标）都正好落在刻度上，
-        # 负值同样按 50 万向下延伸。刻度数超过 12 条时才退回自适应，避免一屏几十条线。
-        _STEP = 500_000.0
-        _BASE = 1_000_000.0
-        _TARGET = 2_000_000.0
-        _vmin = min(min(eqs), 0.0)
-        _vmax = max(max(eqs), _BASE, _TARGET)
-        lo = (int(_vmin // _STEP) - 1) * _STEP
-        hi = (int(_vmax // _STEP) + 1) * _STEP
-        _flat = (max(eqs) - min(eqs)) < 0.5
-        if (hi - lo) / _STEP > 12:
-            _vmin2 = min(eqs)
-            _vmax2 = max(eqs)
-            _sp = (_vmax2 - _vmin2) or 1.0
-            lo = _vmin2 - _sp * 0.10
-            hi = _vmax2 + _sp * 0.10
-        pad_l, pad_r, pad_t, pad_b = 96, 18, 16, 26
+        # Scale to the visible sample. A fixed 0–2M range hides most early trades.
+        low, high = min(eqs), max(eqs)
+        _flat = high-low < .5
+        padding = max(1000, (high-low)*.16)
+        lo, hi = low-padding, high+padding
+        pad_l, pad_r, pad_t, pad_b = 92, 16, 21, 21
         n = len(eqs)
 
         def xy(i, v):
@@ -1363,16 +1373,8 @@ class Watch:
             y = h - pad_b - (h - pad_t - pad_b) * ((v - lo) / (hi - lo))
             return (x, y)
 
-        # 固定 50 万步长；超过 12 条时退回 5 等分自适应
-        _span = hi - lo
-        if _span / _STEP <= 12:
-            _vals = []
-            _v = lo
-            while _v <= hi + 1e-9:
-                _vals.append(_v)
-                _v += _STEP
-        else:
-            _vals = [lo + _span * i / 4 for i in range(5)]
+        lines = 2 if h < 150 else 4
+        _vals = [lo+(hi-lo)*i/lines for i in range(lines+1)]
         for v in _vals:
             _, gy = xy(0, v)
             c.create_line(pad_l, gy, w - pad_r, gy, fill="#EEEEEE")
@@ -1433,9 +1435,8 @@ class Watch:
                 c.create_text(px + dx, py - 12 if up else py + 12, text=txt,
                               fill=col, anchor=anchor, font=FONT_TINY)
 
-        # 当前值
-        c.create_text(pad_l + 4, pad_t + 2, text="当前 {:,.0f}".format(eqs[-1]),
-                      fill=PURPLE if eqs[-1] < 0 else color, font=FONT_MID, anchor="nw")
+        c.create_oval(pts[-1][0]-3, pts[-1][1]-3, pts[-1][0]+3, pts[-1][1]+3,
+                      fill=color, outline=CARD)
 
     # ------------------------------------------------------------ 游戏规则
     def _ack_path(self):

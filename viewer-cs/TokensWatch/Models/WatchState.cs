@@ -10,6 +10,8 @@ namespace TokensWatch.Models;
 /// </summary>
 public sealed class WatchState
 {
+    [JsonPropertyName("session_id")] public string? SessionId { get; set; }
+    [JsonPropertyName("commentary")] public Dictionary<string, string>? Commentary { get; set; }
     [JsonPropertyName("decision")] public DecisionInfo? Decision { get; set; }
     [JsonPropertyName("tick")] public int Tick { get; set; }
 
@@ -199,8 +201,7 @@ public sealed class EquityPoint
 /// <summary>
 /// 「一大波」预警。PvZ 的「一大波僵尸正在接近」演出移植到交易市场后，
 /// 引擎在三段式的第一段把它置真（tm_engine.py 的 _roll_huge_wave）。
-/// 观众席只认 show 这一个布尔：为真的那一 tick 出横幅 + 播音效，
-/// 之后引擎自己会把它翻回 false，所以刷新间隔再长也不会重复播。
+/// warning 控制横幅，fired 增量用于识别快进跨过的突袭。
 /// </summary>
 public sealed class HugeWaveInfo
 {

@@ -19,8 +19,4 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
   </PropertyGroup>
-
-  <ItemGroup>
-    <Resource Include="../../src/wave-alert.wav" Link="wave-alert.wav" />
-  </ItemGroup>
 </Project>

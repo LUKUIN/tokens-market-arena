@@ -1,12 +1,12 @@
 # Game Rules
 
-> Applies to the open-source AI edition v1.2.33. The Human edition shares the core trading and cost rules and has its own challenge pool and interface.
+> These rules cover classic matches in the Chinese AI edition v1.3.0-preview.1. See the [arena guide in Chinese](arena.md) for multi-round settings. The Human edition shares the core trading and cost rules and has its own challenge pool and interface.
 
 For the six scores, pre-trade plan and challenge bonus, see [Scoring](evaluation.en.md).
 
 ## Starting up
 
-Start from the repository root with Python 3.14. See [AGENTS.md](../AGENTS.md) for launcher commands. `python run.py` reads environment settings and opens the spectator. The interactive demo has its own console prompts. In a fresh HTTP session, answer the challenge prompt first (75 seconds, default decline), then wait for the 30-second draw or lock it early. The 45-minute trading clock starts at the lock.
+Start from the repository root with Python 3.11–3.14. See [AGENTS.md](../AGENTS.md) for launcher commands. `python run.py` reads environment settings and opens the spectator. The interactive demo has its own console prompts. In a fresh HTTP session, answer the challenge prompt first (75 seconds, default decline), then wait for the 30-second draw or lock it early. The 45-minute trading clock starts at the lock.
 
 `TM_TRADER` records the contestant. Check `rolled:true` before trading. When an idle limit is configured, the engine measures successful state-changing actions in market steps. The normal script entry defaults to zero (disabled). The double-click launcher defaults to 12 minutes. See [the integration protocol](ai-protocol.md) for examples.
 
@@ -163,7 +163,7 @@ The pool has 40 random events. `GET /rules` lists their scopes, effects and dura
 
 When random events are enabled, the match draws 0–3 warnings with equal 25% chances. The first warning is eligible from market step 30. In the regular phase, warning starts are spaced by at least 36 steps and each eligible step has a 1% trigger probability. The final three minutes can shorten the spacing and remove the probability gate. An early exit can leave warnings unused.
 
-The warning banner is displayed on step `t`, with an original synthesized cue. The WPF banner fades after 3.5 seconds or when the burst arrives, whichever comes first. A status warning remains until the burst. There is no ending horn. Ordinary news pauses while normal price movements and Black Swan gaps continue. The burst on step `t+2` draws 3–5 weighted risk events with distinct mechanisms, including at least one price shock. Each burst can apply at most one market-wide price shock and one change per modifier. Two market steps normally take 10 seconds. Fast-forward or a faster cadence can shorten the real-time warning window.
+The warning banner is displayed on step `t`, with a Windows notification and its system sound. The WPF banner fades after 3.5 seconds or when the burst arrives, whichever comes first. A status warning remains until the burst. A burst triggers a catch-up notification only if polling skipped the warning. Ordinary news pauses while normal price movements and Black Swan gaps continue. The burst on step `t+2` draws 3–5 weighted risk events with distinct mechanisms, including at least one price shock. Each burst can apply at most one market-wide price shock and one change per modifier. Two market steps normally take 10 seconds. Fast-forward or a faster cadence can shorten the real-time warning window.
 
 `huge_wave.total` is the number drawn, `fired` is the number whose warnings started, and `left` is the number yet to start. The warning announces timing without revealing direction or magnitude.
 

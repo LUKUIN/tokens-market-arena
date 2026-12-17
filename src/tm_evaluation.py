@@ -101,14 +101,17 @@ def evaluate(s, m, *, equity, hit, eligible, cleared, steps=540, window=180):
                   recovery=15*recovery*participation, plan=sum(credit.values()),
                   efficiency=5*(pace+retention), forecast=10*(1-error) if plan else 0)
     points = {k: round(v, 1) for k, v in points.items()}
+    version = s.get("score_version", 1)
+    category = "trading" if s["trades"] else "slot_only" if active else "inactive"
     valid = eligible and active
+    ranked = valid and (version == 1 or category == "trading")
     base = round(sum(points.values()), 1) if valid else None
     bonus = 2 * cleared if valid else 0
     score = min(100, round(base+bonus, 1)) if valid else None
     grade = next((g for g, cut in GRADES if valid and score >= cut), None)
     legacy = "entry_peak" not in s or bool(s.get("legacy_evidence"))
-    return dict(version=1, weights=WEIGHTS, points=points if valid else {}, base=base, bonus=bonus,
-                score=None if legacy else score, grade=None if legacy else grade, active=active, eligible=eligible, hit=hit,
+    return dict(version=version, category=category, weights=WEIGHTS, points=points if valid else {}, base=base, bonus=bonus,
+                score=score if ranked and not legacy else None, grade=grade if ranked and not legacy else None, active=active, eligible=eligible, hit=hit,
                 plan=plan, actual=d["actual"], breaches=d["breaches"], brier=error,
                 gap=d["gap"], progress=round(progress, 5), drawdown=round(drawdown, 6),
                 loss=round(loss, 2), recovery=round(recovery, 5), costs=round(costs, 2),

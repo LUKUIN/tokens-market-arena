@@ -232,9 +232,19 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <Grid Grid.Row="0" Margin="4,0,4,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="1" x:Name="LiveNote" Click="LiveNote_Click"
+                                    Background="Transparent" BorderThickness="0" Padding="8,0" Margin="8,0"
+                                    Cursor="Hand" HorizontalContentAlignment="Left">
+                                <TextBlock x:Name="LiveTitle" TextTrimming="CharacterEllipsis"/>
+                            </Button>
                             <TextBlock Text="权益曲线（Tokens）" Style="{StaticResource SectionTitle}"
                                        VerticalAlignment="Center" />
-                            <TextBlock x:Name="TxtFastForward" Text="快进剩 —" Style="{StaticResource Caption}"
+                            <TextBlock Grid.Column="2" x:Name="TxtFastForward" Text="快进剩 —" Style="{StaticResource Caption}"
                                        HorizontalAlignment="Right" VerticalAlignment="Center" />
                         </Grid>
                         <controls:EquityChart x:Name="ChartEquity" Grid.Row="1" />

@@ -4,7 +4,7 @@
 你是 Tokens 交易市场的参赛者。
 项目路径：[本机项目目录]
 
-从项目根用 Python 3.14 运行 python run.py。TM_TRADER 填实际模型、思考强度和平台。保留观众席，HTTP 请求以终端打印的端口为准（默认 8734）。
+从项目根用 Python 3.11–3.14 运行 python run.py。TM_TRADER 填实际模型、思考强度和平台。保留观众席，HTTP 请求以终端打印的端口为准（默认 8734）。
 
 1. 轮询 GET /health，再读 GET /state。
 2. challenge.stage 为 ask 时，调用 POST /challenge/accept 或 /challenge/decline。75 秒后自动按拒绝处理。
