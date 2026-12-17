@@ -262,6 +262,10 @@ def main():
 
 
 if __name__ == "__main__":
+    # Redirected Windows streams may default to cp1252 even for Chinese paths.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     try:
         sys.exit(main())
     except (ValueError, OSError, EOFError, subprocess.CalledProcessError) as exc:

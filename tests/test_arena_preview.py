@@ -213,7 +213,7 @@ class Arena(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "练习"
-            subprocess.run(
+            result = subprocess.run(
                 [
                     sys.executable,
                     str(ROOT / "arena.py"),
@@ -224,13 +224,17 @@ class Arena(unittest.TestCase):
                     "--players",
                     self.players[0],
                 ],
+                env=dict(os.environ, PYTHONIOENCODING="cp1252", PYTHONUTF8="0"),
                 check=True,
                 capture_output=True,
             )
+            self.assertEqual(Path(result.stdout.decode("utf-8").strip()), (dest / "index.html").resolve())
             self.assertIn("入门练习", (dest / "index.html").read_text("utf8"))
-            subprocess.run(
+            result = subprocess.run(
                 [sys.executable, str(ROOT / "arena.py"), "board", str(dest)],
+                env=dict(os.environ, PYTHONIOENCODING="cp1252", PYTHONUTF8="0"),
                 check=True,
                 capture_output=True,
             )
+            self.assertEqual(Path(result.stdout.decode("utf-8").strip()), (dest / "index.html").resolve())
             self.assertTrue((dest / "series.json").is_file())
